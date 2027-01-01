@@ -12,16 +12,26 @@ const row = (a, b, c = "") => `<div class="row ${c}"><span>${a}</span><b>${b}</b
 const bill = (title, rows, style = "") => `<div class="bill" style="${style}"><h3>${title}</h3><p>Factură fictivă, sume în lei</p>${rows}</div>`;
 const logo = `<div class="logo"><svg viewBox="0 0 48 40"><path d="M30 7C23 2 10 4 6 14c-4 11 4 21 14 20 11-1 17-11 13-20-3-7-11-10-18-7M15 19l7 7L45 3"/></svg>Orixas</div>`;
 const steps = (l) => `<ol>${l.map(([a, b], i) => `<li><i>${i + 1}</i><div><strong>${a}</strong><span>${b}</span></div></li>`).join("")}</ol>`;
-const end = (h, p) => ["ink", `<h1>${h}</h1><p class="lead">${p}</p><div class="foot">${logo}<div class="url">orixas.app/verificare-efactura</div><small>Gratuit, 3 verificări pe zi. Rezultat orientativ.</small></div>`];
+const end = (h, p, small = "În pregătire. Rezervarea e gratuită, fără card.") => ["ink", `<h1>${h}</h1><p class="lead">${p}</p><div class="foot">${logo}<div class="url">orixas.app</div><small>${small}</small></div>`];
+const fixed = (old, now) => `${strike(old)}<em>${now}</em>`;
 
 const sets = {
+  "orixas": [
+    ["red", `<h1 class="xl">TVA pe factură: 136 de lei. Recuperezi 73.</h1>${bill("Benzinăria Demo SRL", row("TVA pe factură", strike("136,50")) + row("TVA dedus", "<em>73,50</em>", "sum"), "left:80px;top:830px;rotate:-3deg")}`],
+    ["desk", `<h1>Pe factură nu scrie asta nicăieri</h1>${bill("Benzinăria Demo SRL", row("Motorină, mașină folosită și personal", fixed("84,00", "42,00")) + row("Vin pentru protocol", fixed("21,00", "0,00")) + row("Hârtie A4", "31,50") + row("TVA dedus", fixed("136,50", "73,50"), "sum"), "left:80px;top:440px")}`],
+    ["copy", `<h1>Construim Orixas, un pix roșu pentru facturile tale</h1><p class="lead">Îi vei da acces la SPV o singură dată. Apoi va lua singur facturile și le va verifica pe toate, după reguli fixe.</p>${bill("Facturi primite", row("Benzinăria Demo SRL", "<u>TVA dedus greșit</u>") + row("Furnizor Demo SRL", "<u>TVA 19%</u>") + row("Papetăria Demo SRL", "În regulă"), "left:80px;top:770px").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
+    ["desk", `<h1>La fiecare corectură fiscală îți va arăta</h1><dl><dt>Greșeala</dt><dd>Mașina e folosită și personal</dd><dt>Suma</dt><dd>Deduci 42 de lei, nu 84</dd><dt>Legea</dt><dd>Art. 298 alin. (1), Codul fiscal</dd></dl>`],
+    ["red", `<h1 class="xl">Tu aprobi sau respingi</h1><p class="lead">Nimic nu pleacă fără tine. Iar contabilul va primi facturile cu problemele deja marcate.</p><div class="btns"><span>Aprob</span><span>Resping</span></div>`],
+    ["desk", `<h1>20 de locuri Founder</h1><div class="math small price"><p>O firmă, preț fix</p><div class="new">100 EUR</div><p>pe lună, abia după lansare și doar dacă activezi abonamentul</p></div>`],
+    end("Rezervă gratuit unul dintre cele 20 de locuri", "Încearcă întâi demo-ul, pe facturi fictive, și vezi dacă ai fi corectat la fel.", "Produs în pregătire. Rezervi fără card și fără obligații."),
+  ],
   "factura-4-lei": [
     ["red", `<h1 class="xl">Factură respinsă pentru 4 lei</h1>${bill("Atelier Demo SRL", row("Valoare fără TVA", "2.400,00") + row("TVA 21%", "504,00") + row("Total", circle("2.900,00"), "sum"), "left:80px;top:745px;rotate:-3deg")}`],
     ["desk", `<h1>La prima vedere, totul pare în regulă</h1>${bill("Atelier Demo SRL", row("Montaj mobilier", "2.400,00") + row("TVA 21%", "504,00") + row("Total", "2.900,00", "sum"), "left:80px;top:560px")}`],
     ["red", `<h1>Acum adună</h1><div class="math"><div>2.400</div><div>+ 504</div><hr><div class="old">${strike("2.900")}</div><div class="new">2.904</div></div>`],
     ["copy", `<h1>De aici vine eroarea BR-CO-15</h1><p class="lead">Totalul cu TVA trebuie să fie exact totalul fără TVA plus TVA.</p><p class="lead">Cineva a rotunjit totalul sau l-a scris de mână. Diferența de 4 lei ajunge pentru respingere.</p>${bill("Ce verifică sistemul", row("Fără TVA + TVA", "2.904,00") + row("Total pe factură", circle("2.900,00")), "left:80px;top:840px")}`],
     ["desk", `<h1>Cum o repari</h1>${steps([["Caută codul erorii", "Îl găsești în mesajul primit în SPV."], ["Corectează în programul de facturare", "Nu direct în fișierul XML, ca evidența ta să rămână la fel."], ["Trimite factura din nou", "Ai 5 zile lucrătoare de la emitere. Respingerea nu prelungește termenul."]])}`],
-    end("Vezi greșeala înainte să trimiți factura", "Încarci fișierul XML și afli ce nu se potrivește."),
+    end("Orixas va prinde asta în locul tău", "Construim asistentul care îți va verifica facturile din SPV și îți va arăta greșeala, suma și regula încălcată."),
   ],
   "tva-19": [
     ["red", `<h1 class="xl">Ai primit o factură cu TVA 19%?</h1><p class="lead">Nu o înregistra încă.</p>${bill("Furnizor Demo SRL", row("Servicii", "1.000,00") + row(circle("TVA 19%"), "190,00") + row("Total", "1.190,00", "sum"), "left:80px;top:755px;rotate:-3deg")}`],
@@ -29,7 +39,7 @@ const sets = {
     ["split", `<div class="half a"><p>Livrare până la 31 iulie 2025</p><b>19%</b></div><div class="half b"><p>Livrare de la 1 august 2025</p><b>21%</b><small>Cota standard. Există și cota redusă de 11%.</small></div>`],
     ["red", `<h1>Serviciu din noiembrie 2026? 19% e greșit</h1><div class="math small"><p>TVA la 1.000 de lei</p><div class="old">${strike("190")}</div><div class="new">210</div></div>`],
     ["copy", `<h1>Ce faci cu ea</h1>${steps([["Verifică data livrării", "Pe factură, pe aviz sau în contract."], ["Întreabă dacă e un avans", "Avansul din iulie 2025 rămâne cu 19%. Diferența se regularizează la livrare."], ["Cere corectarea facturii", "O face furnizorul. Nu recalcula tu TVA-ul."]])}`],
-    end("Nu ești sigur de o factură primită?", "Încarci fișierul XML și vezi ce e de verificat."),
+    end("Orixas va prinde asta în locul tău", "Construim asistentul care va lua singur facturile din SPV și îți va arăta greșeala, suma și articolul de lege."),
   ],
 };
 
@@ -48,6 +58,10 @@ h1{font-size:118px;text-wrap:balance}h1.xl{font-size:172px;line-height:.93}
 .math{background:#fff;color:#15173d;padding:60px 80px;margin-top:70px;text-align:right;font-size:170px;font-variant-numeric:tabular-nums}.math hr{border:0;border-top:8px solid #15173d;margin:26px 0}.math .old{font-size:130px}.math .new{font-size:270px;color:#db0f2c;margin-top:16px}.math p{font:500 48px Archivo;text-align:left}.math.small .old{font-size:190px;margin-top:20px}.math.small .new{font-size:380px}
 ol{list-style:none;padding:0;margin-top:70px;display:grid;gap:56px}li{display:flex;gap:40px}li i{flex:none;width:96px;height:96px;background:#db0f2c;color:#fff;display:grid;place-items:center;font:800 64px Archivo;font-stretch:72%}li strong{display:block;font-size:56px;line-height:1.1;font-weight:750}li span{display:block;font-size:42px;line-height:1.3;margin-top:12px;color:#40435f}
 .split{padding:0}.half{height:675px;padding:80px}.half p{font-size:58px;font-weight:650}.half b{display:block;font-size:390px;line-height:1}.a{background:#eceef5}.b{background:#db0f2c;color:#fff}.b small{font-size:38px}
+em{font-style:normal;font-stretch:72%;font-weight:800;color:#db0f2c;font-size:84px;margin-left:34px;line-height:.9}.row span:first-child{max-width:480px}
+dl{background:#fff;margin-top:80px;padding:30px 60px 50px}dt{font:800 88px/1 Archivo;font-stretch:72%;color:#db0f2c;margin-top:40px}dd{margin:14px 0 0;font-size:50px;font-weight:550}
+.btns{position:absolute;left:80px;right:80px;bottom:120px;display:flex;gap:40px}.btns span{flex:1;text-align:center;padding:46px 0;font:750 64px Archivo;background:#fff;color:#15173d}.btns span+span{background:none;color:#fff;box-shadow:inset 0 0 0 5px #fff}
+u{text-decoration:none;color:#db0f2c}.math.small.price .new{white-space:nowrap;font-size:215px;text-align:left;margin:20px 0 30px}.price p{line-height:1.3}
 .foot{position:absolute;left:80px;bottom:110px}.logo{display:flex;align-items:center;gap:26px;font-size:130px}.logo svg{width:160px;fill:none;stroke:#ff5a6e;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.url{font-size:54px;font-weight:700;margin-top:44px}.foot small{display:block;font-size:38px;color:#d4d6ea;margin-top:16px}`;
 
 const browser = await chromium.launch();

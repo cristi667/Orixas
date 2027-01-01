@@ -11,7 +11,7 @@ mkdirSync(new URL("out/profil/", import.meta.url), { recursive: true });
 const browser = await chromium.launch();
 for (const [name, width, height, html] of [
   ["poza-profil", 1080, 1080, mark("width:640px")],
-  ["coperta-facebook", 1640, 624, `${mark("width:230px")}<p>Vezi greșeala din factură<br>înainte să te coste<small>orixas.app</small></p>`],
+  ["coperta-facebook", 1640, 624, `${mark("width:230px")}<p>Un pix roșu<br>pentru facturile tale<small>În pregătire. 20 de locuri Founder pe orixas.app</small></p>`],
 ]) {
   const page = await browser.newPage({ viewport: { width, height } });
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}</style><body>${html}</body>`);
