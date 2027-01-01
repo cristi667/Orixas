@@ -1,6 +1,6 @@
-import { FIRMS, QUESTIONS, RULES, assess, canRequest, corrected, money, overpaid, requestText, results, ruleOf } from "./demo-data.js";
+import { FIRMS, QUESTIONS, RULES, assess, canRequest, corrected, money, overpaid, requestText, results, ruleOf, startCheck } from "./demo-data.js";
 
-const KEY = "orixasDemo3";
+const KEY = "orixasDemo4";
 const $ = (id) => document.getElementById(id);
 const screen = $("ecran");
 const FILTERS = { todo: "De verificat", approved: "Aprobate", rejected: "Respinse", all: "Toate" };
@@ -10,7 +10,8 @@ const narrow = matchMedia("(max-width: 800px)");
 
 /* answers: { [CUI]: { [întrebare]: opțiune } }; cases: { [cheia facturii]: { step: "draft" | "sent" | "fixed" | "closed", text } } */
 /* decisions: { [cheia facturii]: { action: "approved" | "rejected", override, at } } */
-const START = { firm: 0, view: "facturi", filter: "todo", selected: null, decisions: {}, answers: {}, cases: {} };
+/* checked: { [CUI]: true } după controlul de pornire. */
+const START = { checked: {}, firm: 0, view: "control", filter: "todo", selected: null, decisions: {}, answers: {}, cases: {} };
 let state = START;
 try {
   const saved = JSON.parse(sessionStorage.getItem(KEY));
@@ -98,6 +99,50 @@ function undo(key) {
   const { [key]: dropped, ...cases } = state.cases;
   const invoice = firm().invoices.find((i) => i.key === key);
   update({ decisions, cases }, { say: `Decizia pentru ${invoice.id} a fost anulată.` });
+}
+
+/* ---------------------------------------------------- control de pornire */
+
+const SCAN = ["Preiau facturile fictive", "Adun totalurile și verific TVA-ul", "Compar prețurile cu contractele", "Caut dubluri și furnizori necunoscuți"];
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+function startScan(event) {
+  const { cui } = firm();
+  const page = event.target.closest(".page");
+  const done = () => update({ checked: { ...state.checked, [cui]: true } }, { focus: true, say: "Controlul este gata." });
+  if (calm.matches) return done();
+  page.querySelector(".scan-slot").replaceChildren(h("ol", { class: "scan" }, SCAN.map((t) => h("li", {}, t))));
+  $("status").textContent = "Verific facturile.";
+  /* Dacă omul a plecat între timp pe altă secțiune, nu îl întoarcem. */
+  setTimeout(() => page.isConnected && done(), 2600);
+}
+
+function checkView() {
+  const f = FIRMS[state.firm];
+  const toInvoices = (label, primary) => h("button", { type: "button", class: "btn" + (primary ? "" : " ghost"), onclick: () => update({ view: "facturi", filter: "todo", selected: null }, { focus: true }) }, label);
+  if (!state.checked[f.cui]) {
+    return h("div", { class: "page" },
+      h("h2", { tabindex: "-1", "data-focus": true }, "Ce s-a strecurat deja?"),
+      h("p", { class: "lead" }, "Când îți vei conecta firma, Orixas va începe cu facturile recente din SPV. Încearcă acum, pe facturile fictive ale firmei " + f.name + "."),
+      h("div", { class: "scan-slot" }, h("div", { class: "btns" },
+        h("button", { type: "button", class: "btn", onclick: startScan }, "Pornește controlul"), toInvoices("Sari direct la facturi", false))));
+  }
+  const invoices = f.invoices.map((i) => assess(i, f.known ?? {}));
+  const { found, stoppable, questions } = startCheck(invoices);
+  return h("div", { class: "page" },
+    h("h2", { tabindex: "-1", "data-focus": true }, `${money(stoppable)} lei de oprit de la plată`),
+    h("p", { class: "lead" }, `Am verificat ${invoices.length} facturi fictive ale firmei ${f.name}. Alege o problemă ca să vezi factura.`),
+    h("ul", { class: "found" }, found.map((g) => {
+      /* Deschidem prima factură nerezolvată din grup. */
+      const next = g.invoices.find((i) => !decision(i));
+      const target = next ?? g.invoices[0];
+      return h("li", {}, h("button", { type: "button", onclick: () => update({ view: "facturi", filter: next ? "todo" : "all", selected: target.key }, { focus: true }) },
+        h("span", {}, h("b", {}, ruleOf(g.rule).title), h("span", {}, `${g.invoices.map((i) => i.partner).filter((p, n, all) => all.indexOf(p) === n).join(", ")} (${plural(g.invoices.length, "factură", "facturi")})`)),
+        next ? h("span", { class: "found-sum" }, h("strong", {}, money(g.amount) + " lei"), h("span", {}, g.note)) : h("span", { class: "ok" }, "Ai decis")));
+    })),
+    questions.length > 0 && h("p", {}, `${questions.length === 1 ? "O întrebare așteaptă" : questions.length + " întrebări așteaptă"} răspunsul tău. `,
+      h("button", { type: "button", class: "text-btn", onclick: () => update({ view: "memorie" }, { focus: true }) }, "Răspunde acum")),
+    h("div", { class: "btns" }, toInvoices("Ia facturile pe rând", true)));
 }
 
 /* --------------------------------------------------------------- facturi */
@@ -464,7 +509,7 @@ function render() {
     ["Facturat peste contract", total(overpaid)]
   ].map(([label, value]) => h("div", {}, h("dt", {}, label), h("dd", {}, value))));
 
-  screen.replaceChildren({ facturi: invoicesView, urmariri: casesView, rezumat: summaryView, memorie: memoryView, istoric: historyView, lege: lawView }[state.view]());
+  screen.replaceChildren({ control: checkView, facturi: invoicesView, urmariri: casesView, rezumat: summaryView, memorie: memoryView, istoric: historyView, lege: lawView }[state.view]());
 }
 
 $("firma").addEventListener("change", (event) => update({ firm: Number(event.target.value), selected: null, filter: "todo" }));

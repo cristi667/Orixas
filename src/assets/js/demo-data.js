@@ -239,6 +239,32 @@ export function results(invoices, decisions, cases) {
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, round(v)]));
 }
 
+/* Controlul de pornire: ce se găsește în facturile existente, grupat pe regulă, înainte de orice decizie. */
+const IMPACT = {
+  suspect: ["de confirmat înainte de plată", (i) => i.total],
+  dublura: ["ceruți a doua oară", (i) => i.total],
+  contract: ["peste prețul din contract", overpaid],
+  cota: ["TVA blocat până la corectare", (i) => i.vat],
+  total: ["diferență la total, SPV ar respinge factura", (i) => Math.abs(i.statedTotal - i.total)],
+  auto: ["TVA care nu se deduce", (i) => lost(i, "auto")],
+  alcool: ["TVA care nu se deduce", (i) => lost(i, "alcool")],
+  incasare: ["TVA care se deduce abia la plată", (i) => i.vat]
+};
+const lost = (i, rule) => i.lines.reduce((t, l) => t + (l.rule === rule ? l.vat - l.deductible : 0), 0);
+
+export function startCheck(invoices) {
+  const found = Object.entries(IMPACT).map(([rule, [note, amount]]) => {
+    const hits = invoices.filter((i) => i.rules.includes(rule));
+    return { rule, note, invoices: hits, amount: round(hits.reduce((t, i) => t + amount(i), 0)) };
+  }).filter((f) => f.invoices.length);
+  const payment = new Set(["suspect", "dublura", "contract"]);
+  return {
+    found,
+    stoppable: round(found.filter((f) => payment.has(f.rule)).reduce((t, f) => t + f.amount, 0)),
+    questions: [...new Set(invoices.flatMap((i) => i.facts).filter((f) => !f.option).map((f) => f.ask))]
+  };
+}
+
 export const FIRMS = SOURCE.map((firm) => ({
   ...firm,
   invoices: firm.invoices.map((i, n) => compute(i, `${firm.cui.slice(3)}-${n}`))

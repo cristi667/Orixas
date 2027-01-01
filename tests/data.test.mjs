@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCui } from "../src/assets/js/cui.js";
 import { firmsLabel, monthlyPrice, timeCost } from "../src/assets/js/pricing.js";
-import { FIRMS, QUESTIONS, assess, corrected, overpaid, requestText, results, ruleOf } from "../src/assets/js/demo-data.js";
+import { FIRMS, QUESTIONS, assess, corrected, overpaid, requestText, results, ruleOf, startCheck } from "../src/assets/js/demo-data.js";
 
 test("CUI: acceptă cifra de control corectă, cu sau fără RO", () => {
   assert.equal(parseCui("RO 14399840"), "14399840");
@@ -85,4 +85,13 @@ test("demo: rezumatul nu amestecă banii opriți cu TVA-ul", () => {
   const all = Object.fromEntries(transport.map((i) => [i.key, i.rules.includes("dublura") ? no : yes]));
   /* Dublura de 6.534 lei se oprește; jumătate din TVA-ul celor două facturi auto se câștigă; TVA la încasare doar se amână. */
   assert.deepEqual(results(transport, all, {}), { stopped: 6534, waiting: 0, gained: 115.5, avoided: 0 });
+});
+
+test("demo: controlul de pornire adună doar banii care se pot opri de la plată", () => {
+  const check = (n) => startCheck(FIRMS[n].invoices.map((i) => assess(i, FIRMS[n].known ?? {})));
+  assert.deepEqual([0, 1, 2].map((n) => check(n).stoppable), [2238.5, 6534, 237.16]);
+  const by = Object.fromEntries(check(0).found.map((f) => [f.rule, f.amount]));
+  /* Motorina: 42 lei. Vinul: 21 lei + 47,88 lei. */
+  assert.deepEqual([by.auto, by.alcool, by.total], [42, 68.88, 36]);
+  assert.deepEqual(check(0).questions.sort(), ["promovare", "vin"]);
 });

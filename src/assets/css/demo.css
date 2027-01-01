@@ -72,6 +72,20 @@
 .steps li { max-width: none; border-top: 5px solid var(--rule); padding-top: .5rem; color: var(--ink-soft); }
 .steps .done { border-color: var(--red); color: var(--ink); }
 .steps [aria-current] { font-weight: 700; }
+.found { list-style: none; padding: 0; border-top: 3px solid var(--ink); }
+.found li { max-width: none; border-bottom: 1px solid var(--rule); }
+.found button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: .5rem 2rem; align-items: center; padding: 1rem .25rem; border: 0; background: none; text-align: left; cursor: pointer; }
+.found button:hover { background: var(--copy); }
+.found button > span { display: grid; }
+.found b { font-size: 1.25rem; }
+.found span span { color: var(--ink-soft); font-size: .9375rem; }
+.found-sum { text-align: right; }
+.found strong { color: var(--red-deep); font-size: 1.6rem; font-weight: 800; font-stretch: 80%; line-height: 1.2; }
+.text-btn { border: 0; background: none; padding: .4rem 0; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.scan { list-style: none; padding: 0; display: grid; gap: .75rem; font-size: 1.25rem; font-weight: 650; }
+.scan li { border-left: 5px solid var(--red); padding-left: .9rem; animation: scan .3s backwards; }
+.scan li:nth-child(2) { animation-delay: .6s; } .scan li:nth-child(3) { animation-delay: 1.2s; } .scan li:nth-child(4) { animation-delay: 1.8s; }
+@keyframes scan { from { opacity: 0; } }
 .gains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem 2.5rem; border-block: 3px solid var(--ink); padding-block: 1.5rem; }
 .gains dd { display: grid; gap: .35rem; }
 .gains strong { font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 800; font-stretch: 72%; line-height: 1.1; }
@@ -108,6 +122,8 @@
   .paper tbody td:nth-child(2), .paper thead th:nth-child(2) { font-size: 0; padding-inline: 0; width: 0; }
   .paper tfoot [colspan] { white-space: normal; }
   .steps { grid-template-columns: 1fr 1fr; }
+  .found button { grid-template-columns: 1fr; }
+  .found-sum { text-align: left; }
   .gains, .open-items { grid-template-columns: 1fr; }
   .bulk { margin-inline: var(--pad); }
 }
