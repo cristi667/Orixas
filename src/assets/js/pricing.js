@@ -29,3 +29,10 @@ export function firmsLabel(n) {
 
 export const euro = (n) => n.toLocaleString("ro-RO", { maximumFractionDigits: 2, useGrouping: "always" }) + " EUR";
 export const validCount = (n) => Number.isInteger(n) && n >= 1 && n <= 5000;
+
+/** Cât costă azi verificarea și câte ore ar trebui să economisească Orixas ca să-și acopere prețul. */
+export function timeCost({ invoices, minutes, hourly, firms }) {
+  const hours = (invoices * minutes) / 60;
+  const price = monthlyPrice(firms);
+  return { hours, cost: hours * hourly, price, hoursNeeded: price / hourly };
+}

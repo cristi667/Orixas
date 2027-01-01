@@ -37,12 +37,27 @@ const nav = [
   ["pret", "Preț"]
 ];
 
+const launchForm = `<section class="band desk" id="anunt-lansare">
+<div class="wrap split">
+<div><h2>Nu vrei să rezervi încă?</h2><p class="lead">Lasă-ne doar emailul. Îți scriem o singură dată, la lansare, apoi îl ștergem.</p></div>
+<div>
+<form class="launch" data-anunt novalidate>
+<div class="field"><label for="anunt-email">Email</label><input id="anunt-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" required aria-describedby="anunt-ajutor anunt-eroare"></div>
+<button class="btn" type="submit">Anunță-mă la lansare</button>
+<p class="hint" id="anunt-ajutor">Fără CUI și fără reclame. Vezi <a href="/confidentialitate">ce facem cu adresa ta</a>.</p>
+<p class="error" id="anunt-eroare" role="alert"></p>
+</form>
+<p class="lead" data-anunt-trimis tabindex="-1" hidden></p>
+</div>
+</div>
+</section>`;
+
 function layout(name, meta, body) {
   const url = name === "index" ? "/" : "/" + name;
   const links = nav
     .map(([id, label]) => `<a href="/${id}"${id === name ? ' aria-current="page"' : ""}>${label}</a>`)
     .join("");
-  const scripts = ["site", ...(meta.scripts || [])]
+  const scripts = ["site", ...(meta.scripts || []), ...(body.includes("data-anunt ") ? ["anunt"] : [])]
     .map((s) => `<script type="module" src="/assets/js/${s}.js"></script>`)
     .join("\n");
   const title = name === "index" ? meta.title : `${meta.title} | Orixas`;
@@ -58,7 +73,12 @@ ${meta.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <meta property="og:description" content="${esc(meta.description)}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ro_RO">
-<meta property="og:url" content="${site.url}${url}">`}
+<meta property="og:url" content="${site.url}${url}">
+<meta property="og:image" content="${site.url}/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Orixas: un pix roșu pentru facturile tale">
+<meta name="twitter:card" content="summary_large_image">`}
 <meta name="theme-color" content="${meta.theme === "red" ? "#db0f2c" : "#ffffff"}">
 <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -85,7 +105,7 @@ ${body.trim()}
 ${companyLine}
 <p><a href="mailto:${site.email}">${site.email}</a></p>
 </div>
-<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/rezerva">Rezervare gratuită</a></nav>
+<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/rezerva">Rezervare gratuită</a><a href="/anunt">Anunț la lansare</a></nav>
 <nav aria-label="Companie"><a href="/despre">Despre noi</a><a href="/securitate">Securitate și date</a><a href="/termeni">Termeni</a><a href="/confidentialitate">Confidențialitate</a><a href="/cookies">Cookie-uri</a></nav>
 <nav aria-label="Protecția consumatorilor"><a href="https://anpc.ro" rel="noopener">ANPC</a><a href="https://reclamatiisal.anpc.ro" rel="noopener">Soluționarea alternativă a litigiilor</a></nav>
 </div>
@@ -110,6 +130,7 @@ for (const file of (await readdir(path.join(src, "pages"))).filter((f) => f.ends
   const body = source
     .slice(head[0].length)
     .replaceAll("{{company}}", company)
+    .replaceAll("{{anunt}}", launchForm)
     .replaceAll("{{email}}", site.email)
     .replaceAll("{{updated}}", site.legalUpdated);
   const unknown = body.match(/\{\{\w+\}\}/);

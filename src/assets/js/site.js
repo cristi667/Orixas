@@ -34,3 +34,8 @@ if (document.querySelector("[data-seats], [data-seats-text]")) {
     .then((state) => state && showSeats(state))
     .catch(() => {});
 }
+
+/* Numără deschiderea paginii: doar adresa ei, fără cookie și fără identificator. */
+if (!/^\/(admin|confirmare|anulare)/.test(location.pathname)) {
+  navigator.sendBeacon?.("/api/count", JSON.stringify({ page: location.pathname }));
+}

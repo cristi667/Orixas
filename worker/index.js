@@ -6,11 +6,16 @@
  *   POST /api/reservations            -> salvează cererea și trimite linkul de confirmare
  *   POST /api/reservations/confirm    -> { token } ocupă locul (sau trece pe lista de așteptare)
  *   POST /api/reservations/cancel     -> { token } șterge rezervarea și datele ei
+ *   POST /api/launch-list             -> { email } trimite linkul de confirmare pentru anunțul de lansare
+ *   POST /api/launch-list/confirm     -> { token }
+ *   POST /api/launch-list/remove      -> { token } șterge adresa
+ *   POST /api/count                   -> { page } adună 1 la contorul zilei, fără date despre vizitator
  *
  * Administrare (header `Authorization: Bearer <ADMIN_TOKEN>`):
  *   GET  /api/admin/reservations
  *   POST /api/admin/reservations/:id/seat     -> dă un loc liber cuiva de pe lista de așteptare
  *   POST /api/admin/reservations/:id/delete   -> șterge rezervarea și eliberează locul
+ *   POST /api/admin/launch-list/:id/delete    -> scoate adresa de pe lista de lansare
  *
  * Variabile: RESEND_API_KEY, ADMIN_TOKEN (secrete); EMAIL_FROM, EMAIL_REPLY_TO, SITE_URL (wrangler.jsonc);
  *            RESEND_API_BASE (doar pentru teste).
@@ -24,8 +29,13 @@ const PENDING_RETENTION_DAYS = 7;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 8;
+const MAX_COUNTS_PER_WINDOW = 120;
+const STATS_DAYS = 30;
 const MAX_LOGIN_FAILURES = 12;
 const TERMS_VERSION = "2027-01-01";
+
+/* Paginile numărate separat; restul intră doar la „pagini”. */
+const COUNTED_PAGES = { "/demo": "demo", "/rezerva": "formular" };
 
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/;
 const ID_RE = "([0-9a-f-]{36})";
@@ -65,7 +75,23 @@ const SCHEMA = [
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_seat ON reservations (seat_number)",
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_token ON reservations (token_hash)",
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_cui
-     ON reservations (cui) WHERE status IN ('confirmed', 'waitlist')`
+     ON reservations (cui) WHERE status IN ('confirmed', 'waitlist')`,
+  `CREATE TABLE IF NOT EXISTS launch_list (
+     id TEXT PRIMARY KEY,
+     email TEXT NOT NULL UNIQUE,
+     status TEXT NOT NULL DEFAULT 'pending',
+     token_hash TEXT NOT NULL UNIQUE,
+     token_expires_at TEXT NOT NULL,
+     last_sent_at TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     confirmed_at TEXT
+   )`,
+  `CREATE TABLE IF NOT EXISTS daily_counts (
+     day TEXT NOT NULL,
+     event TEXT NOT NULL,
+     total INTEGER NOT NULL,
+     PRIMARY KEY (day, event)
+   )`
 ];
 
 /* Primul loc liber din 1..TOTAL_SEATS, sau NULL. */
@@ -160,6 +186,27 @@ async function founderState(env) {
   return { total: TOTAL_SEATS, taken, remaining: TOTAL_SEATS - taken, soldOut: taken >= TOTAL_SEATS };
 }
 
+/** Adună 1 la contorul zilei. O eroare aici nu trebuie să strice cererea vizitatorului. */
+async function count(env, ...events) {
+  const day = new Date().toISOString().slice(0, 10);
+  const statement = env.DB.prepare(
+    `INSERT INTO daily_counts (day, event, total) VALUES (?1, ?2, 1)
+     ON CONFLICT (day, event) DO UPDATE SET total = total + 1`
+  );
+  await env.DB.batch(events.map((event) => statement.bind(day, event))).catch((error) =>
+    console.error("count failed", String(error?.message || error))
+  );
+}
+
+async function countPage(env, request) {
+  const sameSite = (request.headers.get("sec-fetch-site") || "same-origin") === "same-origin";
+  if (sameSite && hit("count:" + ipOf(request)) <= MAX_COUNTS_PER_WINDOW) {
+    const event = COUNTED_PAGES[text((await readJson(request)).page)];
+    await count(env, "pagini", ...(event ? [event] : []));
+  }
+  return new Response(null, { status: 204 });
+}
+
 /* -------------------------------------------------------------------- email */
 
 const emailConfigured = (env) => Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
@@ -224,7 +271,26 @@ function sendStatus(env, site, row, token) {
   );
 }
 
+function sendLaunchConfirm(env, site, email, token) {
+  return sendEmail(
+    env,
+    email,
+    "Confirmă că vrei anunțul de lansare Orixas",
+    emailHtml(
+      [
+        "Ai cerut să te anunțăm când se lansează Orixas. Îți vom scrie o singură dată, la lansare.",
+        `Apasă butonul ca să confirmi. Linkul este valabil ${TOKEN_HOURS} de ore. După confirmare, din același link te poți scoate oricând de pe listă.`,
+        "Dacă nu ai făcut tu cererea, ignoră mesajul, iar adresa se șterge automat."
+      ],
+      { url: `${site}/anunt#${token}`, label: "Anunță-mă la lansare" }
+    ),
+    "launch/" + token.slice(0, 16)
+  );
+}
+
 /* -------------------------------------------------------------- reservations */
+
+const validEmail = (email) => email.length <= 120 && EMAIL_RE.test(email);
 
 function validate(body) {
   const errors = [];
@@ -233,7 +299,7 @@ function validate(body) {
   const cui = parseCui(text(body.cui));
   const firmsCount = role === "contabil" ? Number(body.firmsCount) : 1;
 
-  if (email.length > 120 || !EMAIL_RE.test(email)) {
+  if (!validEmail(email)) {
     errors.push({ field: "email", message: "Scrie o adresă de email completă, de exemplu ana@firma.ro." });
   }
   if (!ROLES.includes(role)) {
@@ -304,6 +370,7 @@ async function createReservation(env, request) {
       )
       .run();
     await sendConfirmRequest(env, site, data, token);
+    await count(env, "cereri");
   } catch (error) {
     console.error("reservation email failed", String(error?.message || error));
     /* Fără asta, o nouă încercare ar fi oprită de pauza dintre emailuri. */
@@ -315,10 +382,10 @@ async function createReservation(env, request) {
   return accepted;
 }
 
-async function findByToken(env, request) {
+async function findByToken(env, request, table = "reservations") {
   const token = text((await readJson(request)).token);
   if (!/^[0-9a-f]{64}$/.test(token)) return { token, row: null };
-  const row = await env.DB.prepare("SELECT * FROM reservations WHERE token_hash = ?1")
+  const row = await env.DB.prepare(`SELECT * FROM ${table} WHERE token_hash = ?1`)
     .bind(await sha256(token))
     .first();
   return { token, row };
@@ -376,6 +443,7 @@ async function confirmReservation(env, request) {
     return json(await statusBody(env, current));
   }
 
+  await count(env, "rezervari");
   await sendStatus(env, siteUrl(env, request), updated, token).catch((error) =>
     console.error("status email failed", String(error?.message || error))
   );
@@ -387,6 +455,73 @@ async function cancelReservation(env, request) {
   if (!row) return fail("INVALID_TOKEN", "Rezervarea nu există sau a fost deja anulată.", 404);
   await env.DB.prepare("DELETE FROM reservations WHERE id = ?1").bind(row.id).run();
   return json({ ok: true, founder: await founderState(env) });
+}
+
+/* -------------------------------------------------------------- launch list */
+
+async function joinLaunchList(env, request) {
+  if (hit("launch:" + ipOf(request)) > MAX_REQUESTS_PER_WINDOW) {
+    return fail("TOO_MANY", "Prea multe încercări. Reia peste 10 minute.", 429);
+  }
+  const email = text((await readJson(request)).email).toLowerCase();
+  if (!validEmail(email)) {
+    return fail("VALIDATION", "Scrie o adresă de email completă, de exemplu ana@firma.ro.", 422);
+  }
+  if (!emailConfigured(env)) return fail("EMAIL_NOT_CONFIGURED", "Lista nu este deschisă încă. Revino în curând.", 503);
+
+  await env.DB.prepare("DELETE FROM launch_list WHERE status = 'pending' AND created_at < ?1")
+    .bind(hours(-24 * PENDING_RETENTION_DAYS))
+    .run();
+
+  /* Și aici răspunsul e identic pentru o adresă nouă și una deja înscrisă. */
+  const accepted = json({ ok: true, email }, 202);
+  const existing = await env.DB.prepare("SELECT * FROM launch_list WHERE email = ?1").bind(email).first();
+  if (existing && (existing.status === "confirmed" || Date.now() - Date.parse(existing.last_sent_at) < RESEND_COOLDOWN_MS)) {
+    return accepted;
+  }
+
+  const { token, hash } = await newToken();
+  await env.DB.prepare(
+    `INSERT INTO launch_list (id, email, token_hash, token_expires_at, last_sent_at, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+     ON CONFLICT (email) DO UPDATE SET
+       token_hash = excluded.token_hash, token_expires_at = excluded.token_expires_at,
+       last_sent_at = excluded.last_sent_at, created_at = excluded.created_at
+     WHERE launch_list.status = 'pending'`
+  )
+    .bind(crypto.randomUUID(), email, hash, hours(TOKEN_HOURS), new Date().toISOString())
+    .run();
+  try {
+    await sendLaunchConfirm(env, siteUrl(env, request), email, token);
+  } catch (error) {
+    console.error("launch email failed", String(error?.message || error));
+    await env.DB.prepare("DELETE FROM launch_list WHERE email = ?1 AND status = 'pending'").bind(email).run();
+    return fail("EMAIL_FAILED", "Emailul de confirmare nu a putut fi trimis. Încearcă din nou.", 502);
+  }
+  return accepted;
+}
+
+async function confirmLaunchList(env, request) {
+  const { row } = await findByToken(env, request, "launch_list");
+  if (!row) return fail("INVALID_TOKEN", "Linkul nu mai este valabil. Înscrie-te din nou.", 404);
+  if (row.status === "pending") {
+    const now = new Date().toISOString();
+    if (row.token_expires_at < now) return fail("EXPIRED", "Linkul a expirat. Înscrie-te din nou.", 410);
+    const result = await env.DB.prepare(
+      "UPDATE launch_list SET status = 'confirmed', confirmed_at = ?2 WHERE id = ?1 AND status = 'pending'"
+    )
+      .bind(row.id, now)
+      .run();
+    if (result.meta?.changes) await count(env, "anunt");
+  }
+  return json({ ok: true, email: row.email });
+}
+
+async function leaveLaunchList(env, request) {
+  const { row } = await findByToken(env, request, "launch_list");
+  if (!row) return fail("INVALID_TOKEN", "Adresa a fost deja ștearsă de pe listă.", 404);
+  await env.DB.prepare("DELETE FROM launch_list WHERE id = ?1").bind(row.id).run();
+  return json({ ok: true });
 }
 
 /* -------------------------------------------------------------------- admin */
@@ -415,7 +550,22 @@ async function adminList(env) {
       ORDER BY seat_number IS NULL, seat_number, status DESC, created_at
       LIMIT 1000`
   ).all();
-  return json({ ok: true, founder: await founderState(env), reservations: results || [] });
+  const launch = await env.DB.prepare(
+    "SELECT id, email, status, created_at AS createdAt, confirmed_at AS confirmedAt FROM launch_list ORDER BY created_at DESC LIMIT 5000"
+  ).all();
+  const since = hours(-24 * (STATS_DAYS - 1)).slice(0, 10);
+  const stats = await env.DB.prepare(
+    "SELECT event, SUM(total) AS total FROM daily_counts WHERE day >= ?1 GROUP BY event"
+  )
+    .bind(since)
+    .all();
+  return json({
+    ok: true,
+    founder: await founderState(env),
+    reservations: results || [],
+    launchList: launch.results || [],
+    stats: { days: STATS_DAYS, ...Object.fromEntries((stats.results || []).map((r) => [r.event, r.total])) }
+  });
 }
 
 async function adminSeat(env, request, id) {
@@ -436,9 +586,9 @@ async function adminSeat(env, request, id) {
   return json({ ok: true, seatNumber: updated.seat_number, emailed });
 }
 
-async function adminDelete(env, id) {
-  const result = await env.DB.prepare("DELETE FROM reservations WHERE id = ?1").bind(id).run();
-  return result.meta?.changes ? json({ ok: true }) : fail("NOT_FOUND", "Rezervarea nu există.", 404);
+async function adminDelete(env, id, table = "reservations") {
+  const result = await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?1`).bind(id).run();
+  return result.meta?.changes ? json({ ok: true }) : fail("NOT_FOUND", "Înregistrarea nu există.", 404);
 }
 
 /* ------------------------------------------------------------------- router */
@@ -457,10 +607,17 @@ async function routeApi(env, request, path) {
   if (route === "POST /api/reservations") return createReservation(env, request);
   if (route === "POST /api/reservations/confirm") return confirmReservation(env, request);
   if (route === "POST /api/reservations/cancel") return cancelReservation(env, request);
+  if (route === "POST /api/launch-list") return joinLaunchList(env, request);
+  if (route === "POST /api/launch-list/confirm") return confirmLaunchList(env, request);
+  if (route === "POST /api/launch-list/remove") return leaveLaunchList(env, request);
+  if (route === "POST /api/count") return countPage(env, request);
   if (route === "GET /api/admin/reservations") return adminList(env);
 
   const action = route.match(new RegExp(`^POST /api/admin/reservations/${ID_RE}/(seat|delete)$`));
   if (action) return action[2] === "seat" ? adminSeat(env, request, action[1]) : adminDelete(env, action[1]);
+
+  const listed = route.match(new RegExp(`^POST /api/admin/launch-list/${ID_RE}/delete$`));
+  if (listed) return adminDelete(env, listed[1], "launch_list");
 
   return fail("NOT_FOUND", "Ruta API nu există.", 404);
 }

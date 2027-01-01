@@ -195,6 +195,7 @@ function finished() {
       nextFirm >= 0
         ? h("button", { type: "button", class: "btn white", onclick: () => update({ firm: nextFirm, selected: null, filter: "todo" }, { focus: true }) }, `Treci la ${FIRMS[nextFirm].name}`)
         : h("a", { class: "btn white", href: "/rezerva" }, "Rezervă gratuit un loc"),
+      nextFirm < 0 && h("a", { class: "btn ghost", href: "/anunt" }, "Anunță-mă la lansare"),
       h("button", { type: "button", class: "btn ghost", onclick: exportCsv }, "Descarcă facturile aprobate")));
 }
 

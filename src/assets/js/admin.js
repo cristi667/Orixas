@@ -80,6 +80,38 @@ async function load() {
   document.getElementById("sumar").textContent =
     `${result.founder.taken} din ${result.founder.total} locuri ocupate. ${count("waitlist")} în așteptare, ${count("pending")} cu emailul neconfirmat.`;
   render();
+  renderStats(result.stats);
+  renderLaunch(result.launchList);
+}
+
+function renderStats(stats) {
+  document.getElementById("cifre-perioada").textContent =
+    `Ultimele ${stats.days} de zile. Sunt deschideri, nu persoane: cine revine se numără din nou.`;
+  const tr = document.getElementById("cifre");
+  tr.replaceChildren();
+  for (const key of ["pagini", "demo", "formular", "cereri", "rezervari", "anunt"]) cell(tr, stats[key] || 0, "num");
+}
+
+function renderLaunch(people) {
+  const body = document.getElementById("lansare-randuri");
+  const confirmed = people.filter((p) => p.status === "confirmed").length;
+  document.getElementById("lansare-sumar").textContent =
+    `${confirmed} confirmați, ${people.length - confirmed} cu emailul neconfirmat. Scrie doar celor confirmați.`;
+  body.replaceChildren();
+  for (const p of people) {
+    const tr = body.insertRow();
+    cell(tr, p.email);
+    cell(tr, STATUS[p.status] || p.status);
+    cell(tr, date.format(new Date(p.confirmedAt || p.createdAt)));
+    action(cell(tr, "", "actions"), "Șterge", () => removeLaunch(p));
+  }
+}
+
+async function removeLaunch(p) {
+  if (!confirm(`Ștergi adresa ${p.email} de pe lista de lansare?`)) return;
+  const result = await api(`launch-list/${p.id}/delete`, "POST");
+  message.textContent = result.ok ? `Adresa ${p.email} a fost ștearsă.` : result.message;
+  load();
 }
 
 async function seat(r) {

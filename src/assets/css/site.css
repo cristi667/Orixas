@@ -195,6 +195,12 @@ th:last-child, td:last-child { padding-right: 0; }
 .calc .field { max-width: 11rem; }
 .calc .big { display: block; font-size: clamp(3rem, 6vw, 5rem); color: var(--red); margin-bottom: .5rem; }
 
+.worth { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: end; }
+.worth-total { display: block; font-size: clamp(3rem, 6vw, 5rem); color: var(--red); margin-block: .5rem .75rem; }
+.launch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: end; }
+.launch > p { grid-column: 1 / -1; }
+#anunt-lansare { border-top: 1px solid var(--rule); }
+
 /* Comparația */
 .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); padding-top: clamp(1.5rem, 4vw, 3rem); }
 .reasons h2 { font-size: clamp(2rem, 3.6vw, 3rem); margin-bottom: .75rem; }
@@ -279,7 +285,7 @@ th:last-child, td:last-child { padding-right: 0; }
   .nav a:not(.btn) { font-size: 1.5rem; font-weight: 650; padding-block: .8rem; }
   .btn-nav { margin-top: .75rem; min-height: 3.25rem; }
   .split, .reserve, .doors, .flow, .reasons { grid-template-columns: 1fr; }
-  .gloss > div { grid-template-columns: 1fr; }
+  .gloss > div, .launch { grid-template-columns: 1fr; }
   .foot-in { grid-template-columns: 1fr 1fr; }
   .foot-in > div { grid-column: 1 / -1; }
   .hero .btns .btn { flex: 1 1 100%; }

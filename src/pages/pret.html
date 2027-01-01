@@ -27,6 +27,20 @@
 </table>
 </div>
 </section>
+<section class="band" id="merita-sectiune" hidden>
+<div class="wrap split">
+<div><h2>Merită pentru tine?</h2><p>Am pus un exemplu. Schimbă cifrele cu ale tale.</p><p class="soft">Calculul ține cont doar de timp, nu și de TVA-ul dedus greșit. Cât timp va economisi Orixas vom ști abia după ce îl testăm pe facturi reale.</p></div>
+<div class="stack">
+<form id="merita" class="worth" novalidate>
+<div class="field"><label for="m-facturi">Facturi pe lună, în total</label><input id="m-facturi" name="invoices" type="number" inputmode="numeric" min="1" value="150"></div>
+<div class="field"><label for="m-minute">Minute pentru o factură</label><input id="m-minute" name="minutes" type="number" inputmode="decimal" min="0.5" step="0.5" value="5"></div>
+<div class="field"><label for="m-ora">Costul unei ore, în EUR</label><input id="m-ora" name="hourly" type="number" inputmode="decimal" min="1" value="10"></div>
+<div class="field"><label for="m-firme">Câte firme ai</label><input id="m-firme" name="firms" type="number" inputmode="numeric" min="1" max="5000" value="1"></div>
+</form>
+<div aria-live="polite"><strong class="big worth-total" id="merita-cost"></strong><p class="lead" id="merita-verdict"></p></div>
+</div>
+</div>
+</section>
 <section class="band desk">
 <div class="wrap split">
 <div><h2>Întrebări</h2><p>Nu ai găsit răspunsul? Scrie-ne la <a href="mailto:{{email}}">{{email}}</a>.</p></div>
@@ -43,3 +57,5 @@
 </div>
 </div>
 </section>
+
+{{anunt}}
