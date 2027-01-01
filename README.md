@@ -36,3 +36,4 @@ Secrete, puse cu `npx wrangler secret put NUME`:
 - `/verificare-efactura`: `efactura.js` (regulile), `fisier.js` (XML și ZIP), `verificare.js` (pagina). Fișierul rămâne în browser.
 - `/calculator-tva`: `tva.js` (calculul) și `calculator.js` (pagina).
 - Limitele pe zi sunt constanta `MAX` din `verificare.js` (3) și `calculator.js` (5). Se țin în `localStorage`, deci sunt orientative: cine șterge datele site-ului pornește din nou.
+- După publicarea unor pagini noi: `POST /api/admin/indexnow`, cu antetul `Authorization: Bearer <ADMIN_TOKEN>`, trimite adresele din sitemap la Bing și la celelalte motoare IndexNow. Google nu participă: acolo harta se trimite din Search Console.

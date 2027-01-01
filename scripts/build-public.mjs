@@ -224,6 +224,8 @@ await writeFile(
   path.join(out, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`
 );
+/* Dovada pentru IndexNow (Bing și altele). Cheia este publică prin definiție. */
+await writeFile(path.join(out, "indexnow.txt"), site.indexNowKey);
 await writeFile(path.join(out, "robots.txt"), `User-agent: *\nDisallow: /admin\nSitemap: ${site.url}/sitemap.xml\n`);
 await writeFile(
   path.join(out, "_headers"),

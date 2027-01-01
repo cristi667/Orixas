@@ -15,6 +15,7 @@
  *   GET  /api/admin/reservations
  *   POST /api/admin/reservations/:id/seat     -> dă un loc liber cuiva de pe lista de așteptare
  *   POST /api/admin/reservations/:id/delete   -> șterge rezervarea și eliberează locul
+ *   POST /api/admin/indexnow                  -> anunță Bing și alte motoare că paginile s-au schimbat
  *   POST /api/admin/launch-list/:id/delete    -> scoate adresa de pe lista de lansare
  *
  * Variabile: RESEND_API_KEY, ADMIN_TOKEN (secrete); EMAIL_FROM, EMAIL_REPLY_TO, SITE_URL (wrangler.jsonc);
@@ -568,6 +569,20 @@ async function adminList(env) {
   });
 }
 
+/* Trimite adresele din sitemap la IndexNow. Google nu folosește acest protocol. */
+async function adminIndexNow(env, request) {
+  const site = siteUrl(env, request);
+  const asset = async (name) => (await env.ASSETS.fetch(new Request(`${site}/${name}`))).text();
+  const [key, sitemap] = await Promise.all([asset("indexnow.txt"), asset("sitemap.xml")]);
+  const urlList = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const response = await fetch("https://api.indexnow.org/indexnow", {
+    method: "POST",
+    headers: { "content-type": "application/json; charset=utf-8" },
+    body: JSON.stringify({ host: new URL(site).host, key, keyLocation: `${site}/indexnow.txt`, urlList })
+  });
+  return json({ ok: response.ok, status: response.status, sent: urlList.length, answer: (await response.text()).slice(0, 300) });
+}
+
 async function adminSeat(env, request, id) {
   const row = await env.DB.prepare("SELECT status FROM reservations WHERE id = ?1").bind(id).first();
   if (!row) return fail("NOT_FOUND", "Rezervarea nu există.", 404);
@@ -612,6 +627,7 @@ async function routeApi(env, request, path) {
   if (route === "POST /api/launch-list/remove") return leaveLaunchList(env, request);
   if (route === "POST /api/count") return countPage(env, request);
   if (route === "GET /api/admin/reservations") return adminList(env);
+  if (route === "POST /api/admin/indexnow") return adminIndexNow(env, request);
 
   const action = route.match(new RegExp(`^POST /api/admin/reservations/${ID_RE}/(seat|delete)$`));
   if (action) return action[2] === "seat" ? adminSeat(env, request, action[1]) : adminDelete(env, action[1]);
