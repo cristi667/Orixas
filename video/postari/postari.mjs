@@ -1,4 +1,7 @@
-/* Postări cu imagini de glisat, 1080×1350. Folosire: node postari.mjs */
+/*
+ * Postări cu imagini de glisat, 1080×1350. Folosire: node postari.mjs
+ * Prețurile stau doar în textul postării: după publicare, textul se poate edita, imaginile nu.
+ */
 import { createRequire } from "node:module";
 import { readFileSync, mkdirSync } from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -22,7 +25,7 @@ const sets = {
     ["copy", `<h1>Construim Orixas, un pix roșu pentru facturile tale</h1><p class="lead">Îi vei da acces la SPV o singură dată. Apoi va lua singur facturile și le va verifica pe toate, după reguli fixe.</p>${bill("Facturi primite", row("Benzinăria Demo", "<u>De corectat</u>") + row("Furnizor Demo", "<u>TVA 19%</u>") + row("Papetăria Demo", "În regulă"), "left:80px;top:770px").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
     ["desk", `<h1>La fiecare corectură fiscală îți va arăta</h1><dl><dt>Greșeala</dt><dd>Mașina e folosită și personal</dd><dt>Suma</dt><dd>Deduci 42 de lei, nu 84</dd><dt>Legea</dt><dd>Art. 298 alin. (1), Codul fiscal</dd></dl>`],
     ["red", `<h1 class="xl">Tu aprobi sau respingi</h1><p class="lead">Nimic nu pleacă fără tine. Iar contabilul va primi facturile cu problemele deja marcate.</p><div class="btns"><span>Aprob</span><span>Resping</span></div>`],
-    ["desk", `<h1>20 de locuri Founder</h1><div class="math small price"><p>O firmă, preț fix</p><div class="new">100 EUR</div><p>pe lună, abia după lansare și doar dacă activezi abonamentul</p></div>`],
+    ["desk", `<h1>Alegi planul potrivit</h1><dl style="margin-top:60px"><dt>Firmă</dt><dd>O firmă, până la 300 de facturi</dd><dt>Contabil</dt><dd>Până la 10 firme</dd><dt>Cabinet</dt><dd>Până la 30 de firme, cu echipă</dd><dt>Control</dt><dd>O firmă cu sute de facturi</dd></dl>`],
     end("Rezervă gratuit unul dintre cele 20 de locuri", "Încearcă întâi demo-ul, pe facturi fictive, și vezi dacă ai fi corectat la fel.", "Produs în pregătire. Rezervi fără card și fără obligații."),
   ],
   "factura-4-lei": [
@@ -61,8 +64,7 @@ ol{list-style:none;padding:0;margin-top:70px;display:grid;gap:56px}li{display:fl
 em{font-style:normal;font-stretch:72%;font-weight:800;color:#db0f2c;font-size:84px;margin-left:34px;line-height:.9}.row>span{max-width:430px}.row>b{white-space:nowrap}
 dl{background:#fff;margin-top:80px;padding:30px 60px 50px}dt{font:800 88px/1 Archivo;font-stretch:72%;color:#db0f2c;margin-top:40px}dd{margin:14px 0 0;font-size:50px;font-weight:550}
 .btns{position:absolute;left:80px;right:80px;bottom:120px;display:flex;gap:40px}.btns span{flex:1;text-align:center;padding:46px 0;font:750 64px Archivo;background:#fff;color:#15173d}.btns span+span{background:none;color:#fff;box-shadow:inset 0 0 0 5px #fff}
-u{text-decoration:none;color:#db0f2c}.math.small.price .new{white-space:nowrap;font-size:215px;text-align:left;margin:20px 0 30px}.price p{line-height:1.3}
-.foot{position:absolute;left:80px;bottom:110px}.logo{display:flex;align-items:center;gap:26px;font-size:130px}.logo svg{width:160px;fill:none;stroke:#ff5a6e;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.url{font-size:54px;font-weight:700;margin-top:44px}.foot small{display:block;font-size:38px;color:#d4d6ea;margin-top:16px}`;
+u{text-decoration:none;color:#db0f2c}.foot{position:absolute;left:80px;bottom:110px}.logo{display:flex;align-items:center;gap:26px;font-size:130px}.logo svg{width:160px;fill:none;stroke:#ff5a6e;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.url{font-size:54px;font-weight:700;margin-top:44px}.foot small{display:block;font-size:38px;color:#d4d6ea;margin-top:16px}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });

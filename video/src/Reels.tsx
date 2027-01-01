@@ -186,7 +186,7 @@ export const Orixas = () => (
     { bg: C.desk, beats: 9, hits: [["pix", 30], ["pix", 60], ["bum", 90]], el: <><Title color={C.ink} size={138}>Pe factură nu scrie nicăieri</Title><Bill name="Benzinăria Demo SRL" top={620}><Row label="Motorină, și personal" at={8}><Fix old="84,00" now="42,00" at={30} /></Row><Row label="Vin, protocol" at={14}><Fix old="21,00" now="0,00" at={60} /></Row><Row label="Hârtie A4" at={20}>31,50</Row><Row label="TVA dedus" at={26} sum><Fix old="136,50" now="73,50" at={84} /></Row></Bill></> },
     { bg: C.copy, beats: 8, hits: [["pix", 30], ["pix", 45], ["pix", 60]], el: <><Title color={C.ink} size={138}>Orixas va lua singur facturile din SPV</Title><Bill name="Facturi primite" note="Exemplu fictiv" top={800}><Row label="Benzinăria Demo" at={8}>{mark(30, "42 lei TVA")}</Row><Row label="Furnizor Demo" at={14}>{mark(45, "TVA 19%")}</Row><Row label="Papetăria Demo" at={20}><Slam at={60}>În regulă</Slam></Row></Bill></> },
     { bg: C.red, beats: 7, hits: [["bum", 45]], el: <><Title size={190}>Greșeala, suma și legea</Title><Lead top={850}>Art. 298, Codul fiscal: la mașina folosită și personal deduci 50%.</Lead><Tap /></> },
-    { bg: C.ink, beats: 10, hits: [["bum", 14]], el: <End title="20 de locuri Founder. Rezervi gratuit.">Produs în pregătire. Fără card.<br />100 EUR pe lună, abia după lansare,<br />doar dacă activezi abonamentul.</End> },
+    { bg: C.ink, beats: 10, hits: [["bum", 14]], el: <End title="20 de locuri Founder. Rezervi gratuit.">Produs în pregătire. Fără card.<br />Plătești abia după lansare,<br />doar dacă activezi abonamentul.</End> },
   ]} />
 );
 
