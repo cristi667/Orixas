@@ -1,38 +1,34 @@
 /*
- * Prețul Founder, în EUR pe lună: prima firmă 100, apoi fiecare firmă la tariful treptei ei.
- * Aceleași cifre apar ca text în src/pages/pret.html și termeni.html.
+ * Planurile și prețurile, în EUR pe lună. Aceleași cifre apar ca text în src/pages/pret.html,
+ * termeni.html, contabili.html, antreprenori.html și index.html (verificate în tests/data.test.mjs).
  */
-export const BASE = 100;
-export const TIERS = [
-  { upTo: 5, each: 60 },
-  { upTo: 15, each: 50 },
-  { upTo: 30, each: 40 },
-  { upTo: Infinity, each: 35 }
-];
+export const PLANS = {
+  firma: { name: "Firmă", price: 49, firms: 1, invoices: 300 },
+  contabil: { name: "Contabil", price: 79, firms: 10, invoices: 500 },
+  cabinet: { name: "Cabinet", price: 199, firms: 30, invoices: 2000 },
+  /* Prețul pornește de aici; cel final se stabilește cu clientul, înainte de plată. */
+  control: { name: "Control", price: 299, from: true, firms: 1, invoices: null }
+};
 
-export function monthlyPrice(firms) {
-  let total = BASE;
-  let counted = 1;
-  for (const { upTo, each } of TIERS) {
-    const inTier = Math.max(0, Math.min(firms, upTo) - counted);
-    total += inTier * each;
-    counted += inTier;
-  }
-  return total;
-}
-
-/** „1 firmă”, „5 firme”, „20 de firme” */
-export function firmsLabel(n) {
-  if (n === 1) return "1 firmă";
-  return `${n.toLocaleString("ro-RO")} ${n % 100 === 0 || n % 100 > 19 ? "de firme" : "firme"}`;
+/**
+ * Planul potrivit pentru câte firme și facturi are omul. `team` = cabinet cu mai mulți utilizatori.
+ * `over` = depășește cel mai mare plan pentru contabili, deci prețul se discută.
+ */
+export function planFor({ firms = 1, invoices = 1, accountant = firms > 1, team = false }) {
+  if (!accountant) return { id: invoices <= PLANS.firma.invoices ? "firma" : "control", over: false };
+  const fits = (id) => firms <= PLANS[id].firms && invoices <= PLANS[id].invoices;
+  if (!team && fits("contabil")) return { id: "contabil", over: false };
+  return { id: "cabinet", over: !fits("cabinet") };
 }
 
 export const euro = (n) => n.toLocaleString("ro-RO", { maximumFractionDigits: 2, useGrouping: "always" }) + " EUR";
+export const priceLabel = (id) => (PLANS[id].from ? "de la " : "") + euro(PLANS[id].price);
 export const validCount = (n) => Number.isInteger(n) && n >= 1 && n <= 5000;
 
 /** Cât costă azi verificarea și câte ore ar trebui să economisească Orixas ca să-și acopere prețul. */
 export function timeCost({ invoices, minutes, hourly, firms }) {
   const hours = (invoices * minutes) / 60;
-  const price = monthlyPrice(firms);
-  return { hours, cost: hours * hourly, price, hoursNeeded: price / hourly };
+  const plan = planFor({ firms, invoices });
+  const price = PLANS[plan.id].price;
+  return { hours, cost: hours * hourly, plan, price, hoursNeeded: price / hourly };
 }

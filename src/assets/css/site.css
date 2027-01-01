@@ -190,10 +190,14 @@ th:last-child, td:last-child { padding-right: 0; }
 .copy .plain li, .copy td, .copy th, .copy .qa details { border-color: #eab4b6; }
 .red .plain li { border-color: rgb(255 255 255 / .4); }
 
-.tiers { font-size: clamp(1.1rem, 1.6vw, 1.3rem); }
-.calc { display: grid; gap: 1rem; margin-top: .5rem; }
-.calc .field { max-width: 11rem; }
-.calc .big { display: block; font-size: clamp(3rem, 6vw, 5rem); color: var(--red); margin-bottom: .5rem; }
+.plans { margin-top: 2.5rem; }
+.plans th[scope=row] { font-size: 1.75rem; font-weight: 800; font-stretch: 78%; line-height: 1.1; }
+.plan-sum { font-size: 1.75rem; font-weight: 800; font-stretch: 78%; line-height: 1.1; color: var(--red-deep); white-space: nowrap; }
+.plans thead td { border-top: 0; border-bottom: 2px solid #eab4b6; }
+.plans a { font-weight: 650; }
+.choices.plans-pick { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.plans-pick small { display: block; font-size: .9375rem; font-weight: 400; }
+.seats-line { margin-top: 1.25rem; }
 
 .worth { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: end; }
 .worth-total { display: block; font-size: clamp(3rem, 6vw, 5rem); color: var(--red); margin-block: .5rem .75rem; }
@@ -282,7 +286,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .hint { font-size: .9375rem; color: var(--ink-soft); }
 .error { color: var(--red-deep); font-weight: 600; font-size: .9375rem; }
 .error:empty { display: none; }
-.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr)); gap: .75rem; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
 .choices label { display: flex; gap: .7rem; align-items: center; min-height: 3.25rem; padding: .6rem .9rem; border: 1.5px solid var(--ink-soft); border-radius: 3px; cursor: pointer; }
 .choices label:has(:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
 .choices label:has(:focus-visible) { outline: 3px solid var(--stamp); outline-offset: 3px; }

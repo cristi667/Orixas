@@ -1,24 +1,4 @@
-import { euro, firmsLabel, monthlyPrice, timeCost, validCount } from "./pricing.js";
-
-const input = document.getElementById("cate-firme");
-const result = document.getElementById("pret-total");
-const detail = document.getElementById("pret-detaliu");
-
-function show() {
-  const n = Number(input.value);
-  if (!validCount(n)) {
-    result.textContent = "–";
-    detail.textContent = "Scrie un număr între 1 și 5000.";
-    return;
-  }
-  const total = monthlyPrice(n);
-  result.textContent = euro(total);
-  detail.textContent = n === 1 ? "pe lună, pentru 1 firmă" : `pe lună, pentru ${firmsLabel(n)}. În medie ${euro(total / n)} de firmă.`;
-}
-
-input.addEventListener("input", show);
-document.getElementById("calculator").hidden = false;
-show();
+import { PLANS, euro, priceLabel, timeCost, validCount } from "./pricing.js";
 
 /* „Merită pentru mine?”: doar cifrele vizitatorului. */
 const worth = document.getElementById("merita");
@@ -35,7 +15,7 @@ function showWorth() {
   }
   const r = timeCost(v);
   total.textContent = euro(Math.round(r.cost));
-  const now = `Atât te costă acum verificarea, pe lună: ${hoursText(r.hours)} de lucru. Orixas ar costa ${euro(r.price)}.`;
+  const now = `Atât te costă acum verificarea, pe lună: ${hoursText(r.hours)} de lucru. Planul ${PLANS[r.plan.id].name} ar costa ${r.plan.over ? "peste " + euro(r.price) : priceLabel(r.plan.id)}.`;
   verdict.textContent = r.hoursNeeded <= r.hours
     ? `${now} Își acoperă prețul dacă îți economisește cel puțin ${hoursText(r.hoursNeeded)}.`
     : `${now} Doar ca timp economisit, nu merită.`;

@@ -9,7 +9,7 @@
  *   POST /api/launch-list             -> { email } trimite linkul de confirmare pentru anunțul de lansare
  *   POST /api/launch-list/confirm     -> { token }
  *   POST /api/launch-list/remove      -> { token } șterge adresa
- *   POST /api/count                   -> { page } adună 1 la contorul zilei, fără date despre vizitator
+ *   POST /api/count                   -> { page } sau { answer } adună 1 la contorul zilei, fără date despre vizitator
  *
  * Administrare (header `Authorization: Bearer <ADMIN_TOKEN>`):
  *   GET  /api/admin/reservations
@@ -23,6 +23,8 @@
  */
 
 import { parseCui } from "../src/assets/js/cui.js";
+import { PLANS, priceLabel } from "../src/assets/js/pricing.js";
+import { ANSWERS } from "../src/assets/js/raspunsuri.js";
 
 const TOTAL_SEATS = 20;
 const TOKEN_HOURS = 48;
@@ -33,10 +35,10 @@ const MAX_REQUESTS_PER_WINDOW = 8;
 const MAX_COUNTS_PER_WINDOW = 120;
 const STATS_DAYS = 30;
 const MAX_LOGIN_FAILURES = 12;
-const TERMS_VERSION = "2027-01-01";
+const TERMS_VERSION = "2027-01-01-planuri";
 
 /* Paginile numărate separat; restul intră doar la „pagini”. */
-const COUNTED_PAGES = { "/demo": "demo", "/rezerva": "formular" };
+const COUNTED_PAGES = { "/demo": "demo", "/incepe": "incepe", "/rezerva": "formular" };
 
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/;
 const ID_RE = "([0-9a-f-]{36})";
@@ -70,7 +72,9 @@ const SCHEMA = [
      last_sent_at TEXT NOT NULL,
      terms_version TEXT NOT NULL,
      created_at TEXT NOT NULL,
-     confirmed_at TEXT
+     confirmed_at TEXT,
+     plan TEXT NOT NULL DEFAULT '',
+     phone TEXT NOT NULL DEFAULT ''
    )`,
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_email ON reservations (email)",
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_seat ON reservations (seat_number)",
@@ -202,8 +206,13 @@ async function count(env, ...events) {
 async function countPage(env, request) {
   const sameSite = (request.headers.get("sec-fetch-site") || "same-origin") === "same-origin";
   if (sameSite && hit("count:" + ipOf(request)) <= MAX_COUNTS_PER_WINDOW) {
-    const event = COUNTED_PAGES[text((await readJson(request)).page)];
-    await count(env, "pagini", ...(event ? [event] : []));
+    const { page, answer } = await readJson(request);
+    if (answer !== undefined) {
+      if (ANSWERS.has(answer)) await count(env, answer);
+    } else {
+      const event = COUNTED_PAGES[text(page)];
+      await count(env, "pagini", ...(event ? [event] : []));
+    }
   }
   return new Response(null, { status: 204 });
 }
@@ -265,6 +274,7 @@ function sendStatus(env, site, row, token) {
       seat
         ? `Locul Founder cu numărul ${row.seat_number} este rezervat pentru firma cu CUI ${row.cui}.`
         : `Toate cele ${TOTAL_SEATS} de locuri sunt ocupate. Firma cu CUI ${row.cui} este pe lista de așteptare și îți scriem dacă se eliberează un loc.`,
+      ...(PLANS[row.plan] ? [`Planul ales: ${PLANS[row.plan].name}, ${priceLabel(row.plan)} pe lună. Îl poți schimba până la activare.`] : []),
       "Nu ai nimic de plătit acum. Îți scriem înainte de lansare, iar atunci decizi dacă activezi abonamentul.",
       `Te-ai răzgândit? <a href="${site}/anulare#${token}">Anulează rezervarea</a> și îți ștergem datele.`
     ]),
@@ -298,6 +308,8 @@ function validate(body) {
   const email = text(body.email).toLowerCase();
   const role = text(body.role);
   const cui = parseCui(text(body.cui));
+  const plan = text(body.plan);
+  const phone = text(body.phone);
   const firmsCount = role === "contabil" ? Number(body.firmsCount) : 1;
 
   if (!validEmail(email)) {
@@ -312,10 +324,16 @@ function validate(body) {
   if (!Number.isInteger(firmsCount) || firmsCount < 1 || firmsCount > 5000) {
     errors.push({ field: "firmsCount", message: "Scrie numărul de firme, între 1 și 5000." });
   }
+  if (!Object.hasOwn(PLANS, plan)) {
+    errors.push({ field: "plan", message: "Alege un plan. Îl poți schimba până la activare." });
+  }
+  if (phone && !/^\+?[\d\s().-]{9,20}$/.test(phone)) {
+    errors.push({ field: "phone", message: "Numărul nu pare complet. Îl poți lăsa gol." });
+  }
   if (body.consentLegal !== true) {
     errors.push({ field: "consentLegal", message: "Bifează acordul ca să poți rezerva." });
   }
-  return { errors, data: { email, role, cui, firmsCount, marketing: body.marketingConsent === true ? 1 : 0 } };
+  return { errors, data: { email, role, cui, firmsCount, plan, phone, marketing: body.marketingConsent === true ? 1 : 0 } };
 }
 
 async function createReservation(env, request) {
@@ -356,18 +374,19 @@ async function createReservation(env, request) {
     await env.DB.prepare(
       `INSERT INTO reservations
          (id, email, cui, role, firms_count, marketing_consent, token_hash, token_expires_at,
-          last_sent_at, terms_version, created_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?9)
+          last_sent_at, terms_version, created_at, plan, phone)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?9, ?11, ?12)
        ON CONFLICT (email) DO UPDATE SET
          cui = excluded.cui, role = excluded.role, firms_count = excluded.firms_count,
          marketing_consent = excluded.marketing_consent, token_hash = excluded.token_hash,
          token_expires_at = excluded.token_expires_at, last_sent_at = excluded.last_sent_at,
-         terms_version = excluded.terms_version, created_at = excluded.created_at
+         terms_version = excluded.terms_version, created_at = excluded.created_at,
+         plan = excluded.plan, phone = excluded.phone
        WHERE reservations.status = 'pending'`
     )
       .bind(
         crypto.randomUUID(), data.email, data.cui, data.role, data.firmsCount, data.marketing,
-        hash, hours(TOKEN_HOURS), now, TERMS_VERSION
+        hash, hours(TOKEN_HOURS), now, TERMS_VERSION, data.plan, data.phone
       )
       .run();
     await sendConfirmRequest(env, site, data, token);
@@ -545,7 +564,7 @@ async function adminDenied(env, request) {
 
 async function adminList(env) {
   const { results } = await env.DB.prepare(
-    `SELECT id, email, cui, role, firms_count AS firmsCount, marketing_consent AS marketing,
+    `SELECT id, email, cui, role, firms_count AS firmsCount, plan, phone, marketing_consent AS marketing,
             status, seat_number AS seatNumber, created_at AS createdAt, confirmed_at AS confirmedAt
        FROM reservations
       ORDER BY seat_number IS NULL, seat_number, status DESC, created_at

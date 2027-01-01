@@ -1,6 +1,6 @@
 import { parseCui } from "./cui.js";
 import { post } from "./api.js";
-import { euro, firmsLabel, monthlyPrice, validCount } from "./pricing.js";
+import { PLANS, planFor, validCount } from "./pricing.js";
 
 const form = document.getElementById("rezervare");
 const submit = form.querySelector("[type=submit]");
@@ -14,7 +14,9 @@ function syncRole() {
   document.getElementById("eticheta-cui").textContent = accountant ? "CUI-ul cabinetului" : "CUI-ul firmei";
 }
 
-const fromUrl = new URLSearchParams(location.search).get("rol");
+const params = new URLSearchParams(location.search);
+const fromUrl = params.get("rol");
+if (Object.hasOwn(PLANS, params.get("plan") ?? "")) form.plan.value = params.get("plan");
 if (fromUrl === "contabil" || fromUrl === "antreprenor") form.role.value = fromUrl;
 form.addEventListener("change", (event) => event.target.name === "role" && syncRole());
 syncRole();
@@ -39,9 +41,12 @@ form.addEventListener("input", (event) => setError(event.target.name, ""));
 
 form.firmsCount.addEventListener("input", () => {
   const n = Number(form.firmsCount.value);
-  document.getElementById("pret-estimat").textContent = validCount(n)
-    ? `După lansare, ${firmsLabel(n)} ar costa ${euro(monthlyPrice(n))} pe lună. Acum nu plătești nimic.`
-    : "Prețul scade pe măsură ce ai mai multe firme.";
+  const { id, over } = planFor({ accountant: true, firms: n });
+  document.getElementById("plan-potrivit").textContent = !validCount(n)
+    ? ""
+    : over
+      ? "Peste 30 de firme, prețul îl stabilim împreună, pornind de la planul Cabinet."
+      : `Ți se potrivește planul ${PLANS[id].name}.`;
 });
 
 form.addEventListener("submit", async (event) => {
@@ -49,6 +54,8 @@ form.addEventListener("submit", async (event) => {
   status.textContent = "";
   const data = {
     role: form.role.value,
+    plan: form.plan.value,
+    phone: form.phone.value.trim(),
     email: form.email.value.trim(),
     cui: form.cui.value.trim(),
     firmsCount: Number(form.firmsCount.value),
@@ -58,6 +65,7 @@ form.addEventListener("submit", async (event) => {
 
   const errors = [];
   if (!data.role) errors.push({ field: "role", message: "Alege una dintre variante." });
+  if (!data.plan) errors.push({ field: "plan", message: "Alege un plan. Îl poți schimba până la activare." });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) {
     errors.push({ field: "email", message: "Scrie o adresă completă, de exemplu ana@firma.ro." });
   }
@@ -68,7 +76,7 @@ form.addEventListener("submit", async (event) => {
     errors.push({ field: "firmsCount", message: "Scrie un număr între 1 și 5000." });
   }
   if (!data.consentLegal) errors.push({ field: "consentLegal", message: "Bifează acordul ca să poți rezerva." });
-  ["role", "email", "cui", "firmsCount", "consentLegal"].forEach((f) => setError(f, ""));
+  ["role", "plan", "phone", "email", "cui", "firmsCount", "consentLegal"].forEach((f) => setError(f, ""));
   if (errors.length) return showErrors(errors);
 
   submit.disabled = true;

@@ -162,7 +162,7 @@ ${(meta.styles || []).map((s) => `<link rel="stylesheet" href="/assets/css/${s}.
 <div class="wrap top-in">
 <a class="logo" href="/" aria-label="Orixas, pagina principală">${logo}<span>Orixas</span></a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="meniu">Meniu</button>
-<nav id="meniu" class="nav" aria-label="Meniu principal">${links}<a class="btn btn-nav" href="/rezerva">Rezervare gratuită</a></nav>
+<nav id="meniu" class="nav" aria-label="Meniu principal">${links}<a class="btn btn-nav" href="/incepe">Începe</a></nav>
 </div>
 </header>
 <main id="continut">
@@ -176,7 +176,7 @@ ${body.trim()}
 ${companyLine}
 <p><a href="mailto:${site.email}">${site.email}</a></p>
 </div>
-<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/verificare-efactura">Verificare e-Factura</a><a href="/calculator-tva">Calculator TVA</a><a href="/ghid">Ghiduri TVA</a><a href="/rezerva">Rezervare gratuită</a><a href="/anunt">Anunț la lansare</a></nav>
+<nav aria-label="Produs"><a href="/incepe">Găsește planul potrivit</a><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/verificare-efactura">Verificare e-Factura</a><a href="/calculator-tva">Calculator TVA</a><a href="/ghid">Ghiduri TVA</a><a href="/rezerva">Rezervare gratuită</a><a href="/anunt">Anunț la lansare</a></nav>
 <nav aria-label="Companie"><a href="/despre">Despre noi</a><a href="/securitate">Securitate și date</a><a href="/termeni">Termeni</a><a href="/confidentialitate">Confidențialitate</a><a href="/cookies">Cookie-uri</a></nav>
 <nav aria-label="Protecția consumatorilor"><a href="https://anpc.ro" rel="noopener">ANPC</a><a href="https://reclamatiisal.anpc.ro" rel="noopener">Soluționarea alternativă a litigiilor</a></nav>
 </div>

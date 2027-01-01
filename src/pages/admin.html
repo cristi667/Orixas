@@ -6,11 +6,13 @@
 <section class="wrap band text" id="panou" hidden>
 <h1>Rezervări Founder</h1>
 <p class="lead" id="sumar"></p>
-<table class="stats"><caption id="cifre-perioada"></caption><thead><tr><th scope="col">Pagini deschise</th><th scope="col">Demo deschis</th><th scope="col">Formular deschis</th><th scope="col">Cereri trimise</th><th scope="col">Rezervări confirmate</th><th scope="col">Înscrieri la anunț</th></tr></thead><tbody><tr id="cifre"></tr></tbody></table>
+<div class="table-scroll"><table class="stats"><caption id="cifre-perioada"></caption><thead><tr><th scope="col">Pagini deschise</th><th scope="col">Demo deschis</th><th scope="col">Onboarding deschis</th><th scope="col">Formular deschis</th><th scope="col">Cereri trimise</th><th scope="col">Rezervări confirmate</th><th scope="col">Înscrieri la anunț</th></tr></thead><tbody><tr id="cifre"></tr></tbody></table></div>
 <div class="search"><input id="cauta" type="search" placeholder="Email sau CUI" aria-label="Caută după email sau CUI"><select id="filtru" aria-label="Stare"><option value="">Toate stările</option><option value="confirmed">Confirmate</option><option value="waitlist">În așteptare</option><option value="pending">Email neconfirmat</option></select><button class="btn ghost" type="button" id="reincarca">Reîncarcă</button><button class="btn ghost" type="button" id="export">Descarcă CSV</button><button class="btn ghost" type="button" id="iesi">Ieși</button></div>
 <p id="mesaj" role="status"></p>
-<div class="table-scroll"><table><thead><tr><th scope="col">Loc</th><th scope="col">Email</th><th scope="col">CUI</th><th scope="col">Rol</th><th scope="col">Noutăți</th><th scope="col">Stare</th><th scope="col">Data</th><th scope="col">Acțiuni</th></tr></thead><tbody id="randuri"></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">Loc</th><th scope="col">Email</th><th scope="col">CUI</th><th scope="col">Rol</th><th scope="col">Plan</th><th scope="col">Telefon</th><th scope="col">Noutăți</th><th scope="col">Stare</th><th scope="col">Data</th><th scope="col">Acțiuni</th></tr></thead><tbody id="randuri"></tbody></table></div>
 <p id="gol" hidden>Nicio rezervare pentru filtrul ales.</p>
+<h2>Răspunsuri din onboarding</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Întrebare</th><th scope="col">Răspuns</th><th scope="col">Alegeri</th></tr></thead><tbody id="raspunsuri"></tbody></table></div>
 <h2>Anunț la lansare</h2>
 <p id="lansare-sumar"></p>
 <div class="table-scroll"><table><thead><tr><th scope="col">Email</th><th scope="col">Stare</th><th scope="col">Data</th><th scope="col">Acțiuni</th></tr></thead><tbody id="lansare-randuri"></tbody></table></div>

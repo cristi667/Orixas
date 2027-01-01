@@ -1,3 +1,6 @@
+import { PLANS } from "./pricing.js";
+import { ANSWERS, FIRMS_COUNT, INVOICES, MODULES, PAINS, ROLES } from "./raspunsuri.js";
+
 const KEY = "orixasAdminToken";
 const login = document.getElementById("login");
 const panel = document.getElementById("panou");
@@ -50,6 +53,8 @@ function render() {
     cell(tr, r.email);
     cell(tr, r.cui, "num");
     cell(tr, r.role === "contabil" ? `Contabil, ${r.firmsCount} firme` : "Antreprenor");
+    cell(tr, PLANS[r.plan]?.name ?? "–");
+    cell(tr, r.phone || "–", "num");
     cell(tr, r.marketing ? "Da" : "Nu");
     cell(tr, STATUS[r.status] || r.status);
     cell(tr, date.format(new Date(r.confirmedAt || r.createdAt)));
@@ -81,6 +86,7 @@ async function load() {
     `${result.founder.taken} din ${result.founder.total} locuri ocupate. ${count("waitlist")} în așteptare, ${count("pending")} cu emailul neconfirmat.`;
   render();
   renderStats(result.stats);
+  renderAnswers(result.stats);
   renderLaunch(result.launchList);
 }
 
@@ -89,7 +95,27 @@ function renderStats(stats) {
     `Ultimele ${stats.days} de zile. Sunt deschideri, nu persoane: cine revine se numără din nou.`;
   const tr = document.getElementById("cifre");
   tr.replaceChildren();
-  for (const key of ["pagini", "demo", "formular", "cereri", "rezervari", "anunt"]) cell(tr, stats[key] || 0, "num");
+  for (const key of ["pagini", "demo", "incepe", "formular", "cereri", "rezervari", "anunt"]) cell(tr, stats[key] || 0, "num");
+}
+
+/* Răspunsurile din /incepe, ca totaluri pe fiecare întrebare. */
+const GROUPS = {
+  rol: ["Cine sunt", ROLES], facturi: ["Facturi pe lună", INVOICES], firme: ["Firme în grijă", FIRMS_COUNT],
+  problema: ["Ce îi supără", PAINS], plan: ["Plan recomandat", PLANS], modul: ["Modulul votat", MODULES]
+};
+
+function renderAnswers(stats) {
+  const body = document.getElementById("raspunsuri");
+  body.replaceChildren();
+  for (const key of ANSWERS) {
+    const [group, id] = key.split(":");
+    const [title, options] = GROUPS[group];
+    const option = options[id];
+    const tr = body.insertRow();
+    cell(tr, title);
+    cell(tr, option.name ?? (Array.isArray(option) ? option[0] : option));
+    cell(tr, stats[key] || 0, "num");
+  }
 }
 
 function renderLaunch(people) {
@@ -133,8 +159,8 @@ async function remove(r) {
 const csv = (v) => `"${String(v ?? "").replace(/^[=+\-@\t]/, "'$&").replaceAll('"', '""')}"`;
 
 document.getElementById("export").addEventListener("click", () => {
-  const lines = [["Loc", "Email", "CUI", "Rol", "Firme", "Noutăți", "Stare", "Creat"]]
-    .concat(visible().map((r) => [r.seatNumber, r.email, r.cui, r.role, r.firmsCount, r.marketing ? "da" : "nu", STATUS[r.status], r.createdAt]));
+  const lines = [["Loc", "Email", "CUI", "Rol", "Firme", "Plan", "Telefon", "Noutăți", "Stare", "Creat"]]
+    .concat(visible().map((r) => [r.seatNumber, r.email, r.cui, r.role, r.firmsCount, PLANS[r.plan]?.name, r.phone, r.marketing ? "da" : "nu", STATUS[r.status], r.createdAt]));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(csv).join(";")).join("\r\n")], { type: "text/csv" }));
   a.download = "rezervari-orixas.csv";

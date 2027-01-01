@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCui } from "../src/assets/js/cui.js";
-import { firmsLabel, monthlyPrice, timeCost } from "../src/assets/js/pricing.js";
+import { readFileSync } from "node:fs";
+import { PLANS, planFor, timeCost } from "../src/assets/js/pricing.js";
+import { ANSWERS, MODULES } from "../src/assets/js/raspunsuri.js";
 import { FIRMS, QUESTIONS, assess, corrected, overpaid, requestText, results, ruleOf, startCheck } from "../src/assets/js/demo-data.js";
 
 test("CUI: acceptă cifra de control corectă, cu sau fără RO", () => {
@@ -29,15 +31,36 @@ test("demo: sumele corespund exemplelor fiscale", () => {
   for (const i of FIRMS.flatMap((f) => f.invoices)) assert.ok(i.deductible <= i.vat, i.id);
 });
 
-test("preț: fiecare firmă la tariful treptei ei", () => {
-  const expected = { 1: 100, 2: 160, 5: 340, 6: 390, 10: 590, 15: 840, 16: 880, 30: 1440, 31: 1475, 50: 2140 };
-  for (const [firms, price] of Object.entries(expected)) assert.equal(monthlyPrice(Number(firms)), price, firms);
-  for (let n = 1; n < 200; n += 1) assert.ok(monthlyPrice(n + 1) > monthlyPrice(n));
-  assert.deepEqual([1, 5, 20, 101, 120].map(firmsLabel), ["1 firmă", "5 firme", "20 de firme", "101 firme", "120 de firme"]);
+test("preț: planul se alege după firme, facturi și echipă", () => {
+  const id = (o) => planFor(o);
+  assert.deepEqual(id({ invoices: 300 }), { id: "firma", over: false });
+  assert.deepEqual(id({ invoices: 301 }), { id: "control", over: false });
+  assert.deepEqual(id({ accountant: true, firms: 10 }), { id: "contabil", over: false });
+  assert.deepEqual(id({ accountant: true, firms: 10, invoices: 501 }), { id: "cabinet", over: false });
+  assert.deepEqual(id({ accountant: true, firms: 10, team: true }), { id: "cabinet", over: false });
+  assert.deepEqual(id({ accountant: true, firms: 30 }), { id: "cabinet", over: false });
+  assert.deepEqual(id({ accountant: true, firms: 31 }), { id: "cabinet", over: true });
+});
+
+test("preț: paginile arată aceleași sume ca pricing.js", () => {
+  const sums = new Set(Object.values(PLANS).map((p) => String(p.price)));
+  for (const page of ["pret", "termeni", "rezerva", "index", "contabili", "antreprenori"]) {
+    const html = readFileSync(`src/pages/${page}.html`, "utf8");
+    for (const [, n] of html.matchAll(/(\d[\d.]*) EUR/g)) assert.ok(sums.has(n), `${page}: ${n} EUR`);
+    if (["pret", "termeni", "rezerva"].includes(page)) for (const n of sums) assert.ok(html.includes(n + " EUR"), `${page}: lipsește ${n}`);
+  }
+});
+
+test("onboarding: modulele pot fi votate și apar pe prima pagină", () => {
+  const html = readFileSync("src/pages/index.html", "utf8");
+  for (const [id, [name]] of Object.entries(MODULES)) {
+    assert.ok(ANSWERS.has("modul:" + id));
+    assert.ok(html.includes(name), name);
+  }
 });
 
 test("merită: costul timpului și pragul de ore", () => {
-  assert.deepEqual(timeCost({ invoices: 150, minutes: 5, hourly: 10, firms: 1 }), { hours: 12.5, cost: 125, price: 100, hoursNeeded: 10 });
+  assert.deepEqual(timeCost({ invoices: 150, minutes: 5, hourly: 10, firms: 1 }), { hours: 12.5, cost: 125, plan: { id: "firma", over: false }, price: 49, hoursNeeded: 4.9 });
 });
 
 test("demo: răspunsul omului schimbă TVA-ul pe toate facturile cu aceeași întrebare", () => {
