@@ -1,0 +1,9 @@
+# Videouri Orixas
+
+Reel-uri 1080×1920 făcute cu Remotion. Vocea gratuită este Piper `ro_RO-mihai-medium` (CC0).
+
+1. Textul stă în `motorina.json`: `say` e cum se pronunță, `show` e subtitrarea.
+2. `python voce.py motorina ro_RO-mihai-medium.onnx` face `public/motorina.wav` și timpii din `src/motorina.json` (`pip install piper-tts`).
+3. `npm install && npm run render` face `out/motorina.mp4`.
+
+`src/sablon.tsx` are piesele comune: culori, subtitrări, pixul roșu, sigla.

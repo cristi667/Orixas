@@ -1,0 +1,40 @@
+[
+ {
+  "say": "Ai pus motorină pe firmă, de patru sute optzeci și patru de lei?",
+  "show": "Ai pus motorină pe firmă, de 484 de lei?"
+ },
+ {
+  "say": "Optzeci și patru de lei sunt tevea.",
+  "show": "84 de lei sunt TVA.",
+  "slow": 0.92
+ },
+ {
+  "say": "Chiar crezi că recuperezi tot?",
+  "show": "Chiar crezi că recuperezi tot?"
+ },
+ {
+  "say": "Dacă folosești mașina și în uic end, nu.",
+  "show": "Dacă folosești mașina și în weekend, nu."
+ },
+ {
+  "say": "Legea îți dă înapoi doar jumătate.",
+  "show": "Legea îți dă înapoi doar jumătate."
+ },
+ {
+  "say": "Adică patruzeci și doi de lei.",
+  "show": "Adică 42 de lei."
+ },
+ {
+  "say": "Iar pe factură, nu scrie asta nicăieri.",
+  "show": "Iar pe factură nu scrie asta nicăieri."
+ },
+ {
+  "say": "Poți calcula gratuit cât recuperezi tu.",
+  "show": "Poți calcula gratuit cât recuperezi tu."
+ },
+ {
+  "say": "Intră pe o ric sas, punct, ep.",
+  "show": "Intră pe orixas.app",
+  "slow": 1.12
+ }
+]
