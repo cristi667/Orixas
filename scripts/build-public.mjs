@@ -31,20 +31,31 @@ const logo = `<svg class="logo-mark" viewBox="0 0 48 40" aria-hidden="true"><pat
 
 const nav = [
   ["demo", "Demo"],
+  ["verificare-efactura", "Verifică o factură"],
   ["de-ce-orixas", "De ce Orixas"],
   ["contabili", "Contabili"],
   ["antreprenori", "Antreprenori"],
   ["pret", "Preț"]
 ];
 
-const ORGANIZATION = { "@type": "Organization", "@id": site.url + "/#orixas", name: "Orixas", url: site.url + "/", logo: site.url + "/assets/img/og.png", email: site.email };
+const ORGANIZATION = { "@type": "Organization", "@id": site.url + "/#orixas", name: "Orixas", alternateName: ["Orixas.app", "Orixas e-Factura"],
+  description: "Proiect românesc pentru verificarea facturilor din SPV și e-Factura și a TVA-ului deductibil.",
+  url: site.url + "/", logo: site.url + "/assets/img/logo-512.png", email: site.email, areaServed: "RO",
+  knowsAbout: ["e-Factura", "SPV", "TVA deductibil", "Codul fiscal"]
+};
 
 /** Datele structurate citite de motoarele de căutare. */
 function jsonLd(name, meta) {
   const url = site.url + (name === "index" ? "/" : "/" + name);
   let graph;
   if (name === "index") {
-    graph = [ORGANIZATION, { "@type": "WebSite", name: "Orixas", url, inLanguage: "ro", publisher: { "@id": ORGANIZATION["@id"] } }];
+    graph = [ORGANIZATION, { "@type": "WebSite", name: "Orixas", alternateName: ["Orixas.app", "orixas.app"], url, inLanguage: "ro", publisher: { "@id": ORGANIZATION["@id"] } }];
+  } else if (meta.app) {
+    graph = [{
+      "@type": "WebApplication", name: meta.app, description: meta.description, url, inLanguage: "ro",
+      applicationCategory: "FinanceApplication", operatingSystem: "Web", isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: 0, priceCurrency: "RON" }, publisher: ORGANIZATION
+    }];
   } else if (meta.updated) {
     const crumb = (position, label, item) => ({ "@type": "ListItem", position, name: label, item });
     graph = [
@@ -71,16 +82,23 @@ const guideList = (guides, current) =>
     .map((g) => `<li><a href="/${g.name}">${esc(g.meta.title)}</a></li>`)
     .join("")}</ul>`;
 
+/* Unealta gratuită recomandată la finalul fiecărui ghid. */
+const TOOLS = {
+  verificare: ["Verifică-ți factura", "Încarcă fișierul XML și vezi ce nu se potrivește. Gratuit, 3 facturi pe zi. Fișierul rămâne în browserul tău.", "/verificare-efactura", "Verifică o e-Factura"],
+  calculator: ["Calculează pe sumele tale", "Scrie suma de pe factură și vezi cât TVA deduci. Gratuit, 5 calcule pe zi.", "/calculator-tva", "Deschide calculatorul"]
+};
+
 function guidePage(name, meta, body, guides) {
+  const [heading, text, href, label] = TOOLS[meta.tool];
   return `<article class="wrap band text guide">
 <p><a href="/ghid">Ghiduri</a></p>
-<h1>${esc(meta.title)}</h1>
+<h1>${esc(meta.title).replace("e-Factura", '<span class="nowrap">e-Factura</span>')}</h1>
 <p class="soft">Verificat pe <time datetime="${meta.updated}">${dateLabel(meta.updated)}</time></p>
 ${body.trim()}
 <p class="soft">Ghidul este orientativ și nu ține loc de consultanță fiscală. Pentru situația ta, întreabă contabilul sau un consultant fiscal.</p>
 </article>
 <section class="band red">
-<div class="wrap stack"><h2>Vezi regula aplicată pe o factură</h2><p class="lead">Orixas va face aceste verificări pe facturile din SPV. Până la lansare, le poți încerca în demo, pe date fictive.</p><div class="btns"><a class="btn white" href="/demo">Încearcă demo-ul</a></div></div>
+<div class="wrap stack"><h2>${heading}</h2><p class="lead">${text}</p><div class="btns"><a class="btn white" href="${href}">${label}</a><a class="btn ghost" href="/demo">Vezi demo-ul Orixas</a></div></div>
 </section>
 <section class="band desk">
 <div class="wrap stack"><h2>Alte ghiduri</h2>${guideList(guides, name)}</div>
@@ -132,6 +150,8 @@ ${meta.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <meta name="twitter:card" content="summary_large_image">`}
 <meta name="theme-color" content="${meta.theme === "red" ? "#db0f2c" : "#ffffff"}">
 ${meta.noindex ? "" : jsonLd(name, meta)}<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/logo-96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="/assets/img/logo-512.png">
 <link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
 ${(meta.styles || []).map((s) => `<link rel="stylesheet" href="/assets/css/${s}.css">`).join("\n")}
@@ -156,7 +176,7 @@ ${body.trim()}
 ${companyLine}
 <p><a href="mailto:${site.email}">${site.email}</a></p>
 </div>
-<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/ghid">Ghiduri TVA</a><a href="/rezerva">Rezervare gratuită</a><a href="/anunt">Anunț la lansare</a></nav>
+<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/verificare-efactura">Verificare e-Factura</a><a href="/calculator-tva">Calculator TVA</a><a href="/ghid">Ghiduri TVA</a><a href="/rezerva">Rezervare gratuită</a><a href="/anunt">Anunț la lansare</a></nav>
 <nav aria-label="Companie"><a href="/despre">Despre noi</a><a href="/securitate">Securitate și date</a><a href="/termeni">Termeni</a><a href="/confidentialitate">Confidențialitate</a><a href="/cookies">Cookie-uri</a></nav>
 <nav aria-label="Protecția consumatorilor"><a href="https://anpc.ro" rel="noopener">ANPC</a><a href="https://reclamatiisal.anpc.ro" rel="noopener">Soluționarea alternativă a litigiilor</a></nav>
 </div>

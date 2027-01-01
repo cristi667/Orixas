@@ -1,0 +1,41 @@
+<!--{"title":"Verificare e-Factura XML gratuită, fără cont","description":"Încarcă fișierul XML sau arhiva ZIP din SPV și vezi ce totaluri, cote sau coduri de TVA sunt greșite. Fișierul nu pleacă din browserul tău.","scripts":["verificare"],"app":"Verificator e-Factura"}-->
+<section class="wrap page-head">
+<h1>Verifică o e-Factura</h1>
+<p class="lead">Alege fișierul XML sau arhiva ZIP din SPV. Vezi pe loc ce nu se potrivește și cât ar trebui să fie. Gratuit, 3 facturi pe zi.</p>
+</section>
+<section class="band desk">
+<div class="wrap">
+<noscript><p>Verificatorul are nevoie de JavaScript.</p></noscript>
+<div id="verificator" class="split" hidden>
+<div class="stack">
+<label class="drop" id="zona"><input type="file" id="fisier" accept=".xml,.zip,text/xml,application/xml,application/zip" aria-describedby="ramase stare"><strong>Alege factura</strong><span>sau trage fișierul aici. XML sau ZIP, cel mult 2 MB</span></label>
+<p class="error" id="stare" role="alert"></p>
+<p id="ramase" role="status"></p>
+<div class="callout stack" id="limita" hidden><p>Când va fi gata, Orixas va verifica toate facturile din SPV, fără să le încarci tu.</p><div class="btns"><a class="btn" href="/rezerva">Rezervă gratuit un loc</a></div></div>
+</div>
+<div class="stack"><h2>Nu ai o factură la îndemână?</h2><p>Încearcă una fictivă, cu două greșeli. Nu se scade din cele 3.</p><div class="btns"><button type="button" class="btn ghost" id="exemplu">Verifică exemplul</button></div><p><strong>Factura rămâne la tine.</strong> Fișierul este citit în browser. Nu îl trimitem și nu îl salvăm nicăieri.</p></div>
+</div>
+</div>
+</section>
+<section class="band" id="rezultat-sectiune"><div class="wrap stack" id="rezultat" hidden></div>
+<div class="wrap split">
+<div><h2>Ce verifică</h2><p>Regulile de calcul ale standardului EN 16931, pe care se bazează e-Factura. Vezi și <a href="/ghid/factura-respinsa-spv">ce înseamnă erorile BR-CO</a>.</p></div>
+<table class="cards">
+<thead><tr><th scope="col">Verificare</th><th scope="col">Regula</th></tr></thead>
+<tbody>
+<tr><th scope="row">Câmpuri lipsă: număr, dată, monedă, denumiri, totaluri</th><td>BR-02 – BR-16</td></tr>
+<tr><th scope="row">Prefixul RO la codul de TVA</th><td>BR-CO-09</td></tr>
+<tr><th scope="row">Suma rândurilor, reduceri și taxe suplimentare</th><td>BR-CO-10 – BR-CO-13</td></tr>
+<tr><th scope="row">Totalul TVA, totalul cu TVA și suma de plată</th><td>BR-CO-14 – BR-CO-16</td></tr>
+<tr><th scope="row">TVA-ul și baza la fiecare cotă</th><td>BR-CO-17, BR-S-08</td></tr>
+<tr><th scope="row">Cote vechi, CUI greșit, preț × cantitate</th><td>Verificări Orixas</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="band copy">
+<div class="wrap split">
+<div><h2>Ce nu face</h2></div>
+<div class="stack lead"><p>Nu înlocuiește validarea oficială din SPV, care aplică mult mai multe reguli. Nu trimite factura la ANAF și nu o corectează în locul tău.</p><p>Este o parte mică din ce va face Orixas: toate facturile din SPV, verificate automat, cu TVA-ul pe care îl poți deduce. <a href="/demo">Vezi în demo</a>.</p></div>
+</div>
+</section>

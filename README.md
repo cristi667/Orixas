@@ -29,3 +29,10 @@ Secrete, puse cu `npx wrangler secret put NUME`:
 ## Când se înregistrează firma
 
 În `src/site.config.json` completează `company` și pune `companyRegistered` pe `true`. Textele despre proiectul pre-revenue din `pret.html`, `despre.html` și `termeni.html` se schimbă manual.
+
+## Ghiduri și unelte gratuite
+
+- `src/pages/ghid/*.html`: ghidurile. În prima linie, `updated` este data verificării, `order` ordinea în liste, iar `tool` unealta recomandată la final (`verificare` sau `calculator`).
+- `/verificare-efactura`: `efactura.js` (regulile), `fisier.js` (XML și ZIP), `verificare.js` (pagina). Fișierul rămâne în browser.
+- `/calculator-tva`: `tva.js` (calculul) și `calculator.js` (pagina).
+- Limitele pe zi sunt constanta `MAX` din `verificare.js` (3) și `calculator.js` (5). Se țin în `localStorage`, deci sunt orientative: cine șterge datele site-ului pornește din nou.

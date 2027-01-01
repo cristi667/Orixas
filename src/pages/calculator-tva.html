@@ -1,0 +1,36 @@
+<!--{"title":"Calculator TVA deductibil: mașină, TVA la încasare","description":"Calculează cât TVA deduci dintr-o factură: cumpărături pentru firmă, mașină folosită și personal, alcool sau furnizor cu TVA la încasare.","scripts":["calculator"],"app":"Calculator TVA deductibil"}-->
+<section class="wrap page-head">
+<h1>Cât TVA deduci?</h1>
+<p class="lead">Scrie suma de pe factură și alege situația. Primești TVA-ul deductibil și articolul de lege. Gratuit, 5 calcule pe zi.</p>
+</section>
+<section class="band desk">
+<div class="wrap split">
+<div class="stack">
+<noscript><p>Calculatorul are nevoie de JavaScript.</p></noscript>
+<form id="calc-tva" class="form" novalidate hidden>
+<div class="field"><label for="c-suma">Suma, în lei</label><input id="c-suma" name="amount" inputmode="decimal" autocomplete="off" value="1.210" aria-describedby="c-suma-eroare"><p class="error" id="c-suma-eroare" role="alert"></p></div>
+<fieldset class="field"><legend>Suma include TVA?</legend><div class="choices"><label><input type="radio" name="gross" value="da" checked>Da</label><label><input type="radio" name="gross" value="nu">Nu</label></div></fieldset>
+<fieldset class="field"><legend>Cota de TVA</legend><div class="choices"><label><input type="radio" name="rate" value="21" checked>21%</label><label><input type="radio" name="rate" value="11">11%</label></div></fieldset>
+<fieldset class="field"><legend>Pentru ce este factura?</legend><div class="choices one"><label><input type="radio" name="use" value="firma" checked>Doar pentru activitatea firmei</label><label><input type="radio" name="use" value="masina">Mașină folosită și personal, combustibil, reparații</label><label><input type="radio" name="use" value="alcool">Alcool sau tutun, nu pentru revânzare</label></div></fieldset>
+<label class="check"><input type="checkbox" name="cash"><span>Furnizorul aplică TVA la încasare</span></label>
+<div class="field" id="camp-platit" hidden><label for="c-platit">Cât ai plătit până acum, în lei cu TVA</label><input id="c-platit" name="paid" inputmode="decimal" autocomplete="off" value="605" aria-describedby="c-platit-eroare"><p class="error" id="c-platit-eroare" role="alert"></p></div>
+<div><button class="btn" type="submit">Calculează</button></div>
+<p class="hint" id="calc-ramase" role="status"></p>
+</form>
+<div class="callout stack" id="limita" hidden><p>Când va fi gata, Orixas va calcula TVA-ul deductibil la toate facturile din SPV, fără să introduci tu sumele.</p><div class="btns"><a class="btn" href="/rezerva">Rezervă gratuit un loc</a></div></div>
+</div>
+<div aria-live="polite"><div id="calc-rezultat" class="stack" hidden><h2>Deduci acum</h2><strong class="big worth-total" id="calc-acum"></strong><table><tbody id="calc-detalii"></tbody></table><p class="lead" id="calc-motiv"></p><p class="soft" id="calc-temei"></p></div></div>
+</div>
+</section>
+<section class="band">
+<div class="wrap split">
+<div><h2>Când nu e de ajuns</h2><p>Calculul este orientativ. Întreabă contabilul dacă te afli într-una dintre aceste situații.</p></div>
+<ul class="plain lead">
+<li>Ai și venituri scutite de TVA, deci deduci doar o parte, pe baza pro-ratei.</li>
+<li>Firma ta nu este înregistrată în scopuri de TVA. Atunci nu deduci nimic.</li>
+<li>Mașina intră la excepții, de exemplu taxi, curierat sau agenți de vânzări. Vezi <a href="/ghid/tva-masina-firma">regulile pentru mașina firmei</a>.</li>
+<li>Pe aceeași factură sunt produse diferite. Calculează fiecare parte separat.</li>
+<li>Firma ta aplică TVA la încasare. Vezi <a href="/ghid/tva-la-incasare">când deduci</a>.</li>
+</ul>
+</div>
+</section>
