@@ -201,6 +201,24 @@ th:last-child, td:last-child { padding-right: 0; }
 .launch > p { grid-column: 1 / -1; }
 #anunt-lansare { border-top: 1px solid var(--rule); }
 
+/* Ghiduri */
+.guides { list-style: none; padding: 0; }
+.guides li { max-width: none; border-top: 1px solid var(--rule); }
+.copy .guides li { border-color: #eab4b6; }
+.guides li:first-child { border-top: 0; }
+.guides a { display: block; padding-block: 1rem; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 700; font-stretch: 80%; line-height: 1.15; text-decoration: none; }
+.guides a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.guide { max-width: 60rem; margin-inline: auto; }
+.guide ol { padding-left: 1.3rem; }
+.guide p + ul, .guide p + ol { margin-top: .75rem; }
+.guide ol + p { margin-top: 1rem; }
+.guide .code { white-space: nowrap; }
+.guide li + li { margin-top: .5rem; }
+.guide .lead { margin-top: 1.5rem; }
+.guide .callout { margin-block: 1.5rem; }
+.guide table { margin-block: 1rem 1.25rem; }
+.guide > p:last-child { margin-top: 2.5rem; }
+
 /* Comparația */
 .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); padding-top: clamp(1.5rem, 4vw, 3rem); }
 .reasons h2 { font-size: clamp(2rem, 3.6vw, 3rem); margin-bottom: .75rem; }

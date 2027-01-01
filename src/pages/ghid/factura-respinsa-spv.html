@@ -1,0 +1,32 @@
+<!--{"title":"Factură respinsă în SPV: ce înseamnă erorile BR-CO","description":"Ce înseamnă BR-CO-09, BR-CO-10, BR-CO-13, BR-CO-15 și BR-CO-17 la o e-Factura respinsă, cu exemple în lei și ce corectezi la fiecare.","updated":"2027-01-01","order":3}-->
+<p class="lead">Codurile BR-CO arată că ceva din factură nu se leagă, cel mai des un total. Corectezi valoarea în programul de facturare și trimiți factura din nou, în termen.</p>
+<h2>Ce înseamnă fiecare cod</h2>
+<table class="cards">
+<thead><tr><th scope="col">Cod</th><th scope="col">Regula</th><th scope="col">Ce verifici</th></tr></thead>
+<tbody>
+<tr><th scope="row" class="code">BR-CO-09</th><td>Codul de TVA începe cu prefixul țării</td><td>RO în fața codului de TVA, la vânzător și la cumpărător</td></tr>
+<tr><th scope="row" class="code">BR-CO-10</th><td>Suma rândurilor este egală cu totalul rândurilor</td><td>Rotunjirea fiecărui rând și rândurile lipsă</td></tr>
+<tr><th scope="row" class="code">BR-CO-13</th><td>Totalul fără TVA = rânduri − reduceri + taxe suplimentare</td><td>Reducerile aplicate pe toată factura</td></tr>
+<tr><th scope="row" class="code">BR-CO-15</th><td>Totalul cu TVA = totalul fără TVA + TVA</td><td>Totalul scris manual sau rotunjit</td></tr>
+<tr><th scope="row" class="code">BR-CO-17</th><td>TVA = baza × cota, rotunjit la două zecimale</td><td>Cota folosită și calculul pe fiecare cotă</td></tr>
+</tbody>
+</table>
+<div class="callout"><p><strong>Exemplu BR-CO-15.</strong> Valoare fără TVA 2.400 lei, TVA 504 lei, total scris 2.900 lei. Corect este 2.904 lei. Diferența de 4 lei este suficientă pentru respingere.</p></div>
+<h2>Cum corectezi</h2>
+<ol>
+<li>Descarcă mesajul de eroare din SPV și caută codul regulii.</li>
+<li>Corectează cauza în programul de facturare, nu direct în fișierul XML. Altfel, evidența ta și SPV vor arăta sume diferite.</li>
+<li>Trimite din nou și verifică dacă factura a fost acceptată.</li>
+</ol>
+<p>Ministerul Finanțelor are și un instrument de validare a fișierului XML, cu care poți verifica factura înainte de trimitere.</p>
+<h2>Cât timp ai</h2>
+<p>Termenul de transmitere este de 5 zile lucrătoare de la emiterea facturii, dar nu mai târziu de 5 zile lucrătoare de la data-limită la care trebuia emisă. Tratează factura respinsă ca netrimisă și nu aștepta ultima zi.</p>
+<h2>Dacă factura a fost deja acceptată</h2>
+<p>Nu o mai înlocuiești. Emiți o factură de corecție: fie una care conține și valorile inițiale cu minus, și pe cele corecte, fie două facturi separate.</p>
+<h2>Surse</h2>
+<ul>
+<li>Regulile standardului european EN 16931, în engleză: <a href="https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-15/" rel="noopener">BR-CO-15</a>, <a href="https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-10/" rel="noopener">BR-CO-10</a>, <a href="https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-17/" rel="noopener">BR-CO-17</a>.</li>
+<li>Termenul de 5 zile lucrătoare: <a href="https://static.anaf.ro/static/10/Anaf/legislatie/OUG_89_2025.pdf" rel="noopener">OUG nr. 89/2025</a>, care modifică OUG nr. 120/2021.</li>
+<li>Mesajele de eroare și validarea XML: <a href="https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Ghid_RO_eFactura.pdf" rel="noopener">ghidul ANAF pentru RO e-Factura</a>.</li>
+<li>Corectarea facturilor: Codul fiscal, art. 330 alin. (1).</li>
+</ul>

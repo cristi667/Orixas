@@ -37,6 +37,56 @@ const nav = [
   ["pret", "Preț"]
 ];
 
+const ORGANIZATION = { "@type": "Organization", "@id": site.url + "/#orixas", name: "Orixas", url: site.url + "/", logo: site.url + "/assets/img/og.png", email: site.email };
+
+/** Datele structurate citite de motoarele de căutare. */
+function jsonLd(name, meta) {
+  const url = site.url + (name === "index" ? "/" : "/" + name);
+  let graph;
+  if (name === "index") {
+    graph = [ORGANIZATION, { "@type": "WebSite", name: "Orixas", url, inLanguage: "ro", publisher: { "@id": ORGANIZATION["@id"] } }];
+  } else if (meta.updated) {
+    const crumb = (position, label, item) => ({ "@type": "ListItem", position, name: label, item });
+    graph = [
+      {
+        "@type": "Article", headline: meta.title, description: meta.description, inLanguage: "ro",
+        datePublished: meta.published || meta.updated, dateModified: meta.updated,
+        mainEntityOfPage: url, image: site.url + "/assets/img/og.png", author: ORGANIZATION, publisher: ORGANIZATION
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [crumb(1, "Orixas", site.url + "/"), crumb(2, "Ghiduri", site.url + "/ghid"), crumb(3, meta.title, url)]
+      }
+    ];
+  } else return "";
+  const data = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c");
+  return `<script type="application/ld+json">${data}</script>\n`;
+}
+
+const dateLabel = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const guideList = (guides, current) =>
+  `<ul class="guides">${guides
+    .filter((g) => g.name !== current)
+    .map((g) => `<li><a href="/${g.name}">${esc(g.meta.title)}</a></li>`)
+    .join("")}</ul>`;
+
+function guidePage(name, meta, body, guides) {
+  return `<article class="wrap band text guide">
+<p><a href="/ghid">Ghiduri</a></p>
+<h1>${esc(meta.title)}</h1>
+<p class="soft">Verificat pe <time datetime="${meta.updated}">${dateLabel(meta.updated)}</time></p>
+${body.trim()}
+<p class="soft">Ghidul este orientativ și nu ține loc de consultanță fiscală. Pentru situația ta, întreabă contabilul sau un consultant fiscal.</p>
+</article>
+<section class="band red">
+<div class="wrap stack"><h2>Vezi regula aplicată pe o factură</h2><p class="lead">Orixas va face aceste verificări pe facturile din SPV. Până la lansare, le poți încerca în demo, pe date fictive.</p><div class="btns"><a class="btn white" href="/demo">Încearcă demo-ul</a></div></div>
+</section>
+<section class="band desk">
+<div class="wrap stack"><h2>Alte ghiduri</h2>${guideList(guides, name)}</div>
+</section>`;
+}
+
 const launchForm = `<section class="band desk" id="anunt-lansare">
 <div class="wrap split">
 <div><h2>Nu vrei să rezervi încă?</h2><p class="lead">Lasă-ne doar emailul. Îți scriem o singură dată, la lansare, apoi îl ștergem.</p></div>
@@ -60,7 +110,7 @@ function layout(name, meta, body) {
   const scripts = ["site", ...(meta.scripts || []), ...(body.includes("data-anunt ") ? ["anunt"] : [])]
     .map((s) => `<script type="module" src="/assets/js/${s}.js"></script>`)
     .join("\n");
-  const title = name === "index" ? meta.title : `${meta.title} | Orixas`;
+  const title = name === "index" || meta.title.length > 51 ? meta.title : `${meta.title} | Orixas`;
   return `<!doctype html>
 <html lang="ro">
 <head>
@@ -71,7 +121,8 @@ function layout(name, meta, body) {
 ${meta.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${site.url}${url}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(meta.description)}">
-<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orixas">
+<meta property="og:type" content="${meta.updated ? "article" : "website"}">
 <meta property="og:locale" content="ro_RO">
 <meta property="og:url" content="${site.url}${url}">
 <meta property="og:image" content="${site.url}/assets/img/og.png">
@@ -80,7 +131,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonica
 <meta property="og:image:alt" content="Orixas: un pix roșu pentru facturile tale">
 <meta name="twitter:card" content="summary_large_image">`}
 <meta name="theme-color" content="${meta.theme === "red" ? "#db0f2c" : "#ffffff"}">
-<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+${meta.noindex ? "" : jsonLd(name, meta)}<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
 ${(meta.styles || []).map((s) => `<link rel="stylesheet" href="/assets/css/${s}.css">`).join("\n")}
@@ -105,7 +156,7 @@ ${body.trim()}
 ${companyLine}
 <p><a href="mailto:${site.email}">${site.email}</a></p>
 </div>
-<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/rezerva">Rezervare gratuită</a><a href="/anunt">Anunț la lansare</a></nav>
+<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/ghid">Ghiduri TVA</a><a href="/rezerva">Rezervare gratuită</a><a href="/anunt">Anunț la lansare</a></nav>
 <nav aria-label="Companie"><a href="/despre">Despre noi</a><a href="/securitate">Securitate și date</a><a href="/termeni">Termeni</a><a href="/confidentialitate">Confidențialitate</a><a href="/cookies">Cookie-uri</a></nav>
 <nav aria-label="Protecția consumatorilor"><a href="https://anpc.ro" rel="noopener">ANPC</a><a href="https://reclamatiisal.anpc.ro" rel="noopener">Soluționarea alternativă a litigiilor</a></nav>
 </div>
@@ -121,27 +172,37 @@ await mkdir(out, { recursive: true });
 await cp(path.join(src, "assets"), path.join(out, "assets"), { recursive: true });
 
 const urls = [];
-for (const file of (await readdir(path.join(src, "pages"))).filter((f) => f.endsWith(".html")).sort()) {
-  const name = file.slice(0, -5);
+const pages = [];
+const files = (await readdir(path.join(src, "pages"), { recursive: true })).map((f) => f.replaceAll("\\", "/"));
+for (const file of files.filter((f) => f.endsWith(".html")).sort()) {
   const source = await readFile(path.join(src, "pages", file), "utf8");
   const head = source.match(/^<!--(\{.*\})-->\n/);
   if (!head) throw new Error(`${file}: lipsește comentariul JSON de pe prima linie`);
-  const meta = JSON.parse(head[1]);
+  pages.push({ name: file.slice(0, -5), meta: JSON.parse(head[1]), source: source.slice(head[0].length) });
+}
+const guides = pages.filter((p) => p.name.startsWith("ghid/")).sort((a, b) => a.meta.order - b.meta.order);
+
+await mkdir(path.join(out, "ghid"));
+for (const { name, meta, source } of pages) {
   const body = source
-    .slice(head[0].length)
     .replaceAll("{{company}}", company)
     .replaceAll("{{anunt}}", launchForm)
+    .replaceAll("{{ghiduri}}", guideList(guides))
     .replaceAll("{{email}}", site.email)
     .replaceAll("{{updated}}", site.legalUpdated);
   const unknown = body.match(/\{\{\w+\}\}/);
-  if (unknown) throw new Error(`${file}: marcaj necunoscut ${unknown[0]}`);
-  await writeFile(path.join(out, file), layout(name, meta, body));
-  if (!meta.noindex) urls.push(site.url + (name === "index" ? "/" : "/" + name));
+  if (unknown) throw new Error(`${name}: marcaj necunoscut ${unknown[0]}`);
+  const content = name.startsWith("ghid/") ? guidePage(name, meta, body, guides) : body;
+  await writeFile(path.join(out, name + ".html"), layout(name, meta, content));
+  if (!meta.noindex) {
+    const lastmod = meta.updated ? `<lastmod>${meta.updated}</lastmod>` : "";
+    urls.push(`<url><loc>${site.url}${name === "index" ? "/" : "/" + name}</loc>${lastmod}</url>`);
+  }
 }
 
 await writeFile(
   path.join(out, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc></url>`).join("\n")}\n</urlset>\n`
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`
 );
 await writeFile(path.join(out, "robots.txt"), `User-agent: *\nDisallow: /admin\nSitemap: ${site.url}/sitemap.xml\n`);
 await writeFile(
