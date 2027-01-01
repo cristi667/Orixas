@@ -31,6 +31,7 @@ const logo = `<svg class="logo-mark" viewBox="0 0 48 40" aria-hidden="true"><pat
 
 const nav = [
   ["demo", "Demo"],
+  ["de-ce-orixas", "De ce Orixas"],
   ["contabili", "Contabili"],
   ["antreprenori", "Antreprenori"],
   ["pret", "Preț"]
@@ -84,7 +85,7 @@ ${body.trim()}
 ${companyLine}
 <p><a href="mailto:${site.email}">${site.email}</a></p>
 </div>
-<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/rezerva">Rezervare gratuită</a></nav>
+<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/de-ce-orixas">De ce Orixas</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/rezerva">Rezervare gratuită</a></nav>
 <nav aria-label="Companie"><a href="/despre">Despre noi</a><a href="/securitate">Securitate și date</a><a href="/termeni">Termeni</a><a href="/confidentialitate">Confidențialitate</a><a href="/cookies">Cookie-uri</a></nav>
 <nav aria-label="Protecția consumatorilor"><a href="https://anpc.ro" rel="noopener">ANPC</a><a href="https://reclamatiisal.anpc.ro" rel="noopener">Soluționarea alternativă a litigiilor</a></nav>
 </div>

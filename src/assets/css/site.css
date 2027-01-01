@@ -195,6 +195,14 @@ th:last-child, td:last-child { padding-right: 0; }
 .calc .field { max-width: 11rem; }
 .calc .big { display: block; font-size: clamp(3rem, 6vw, 5rem); color: var(--red); margin-bottom: .5rem; }
 
+/* Comparația */
+.reasons { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); padding-top: clamp(1.5rem, 4vw, 3rem); }
+.reasons h2 { font-size: clamp(2rem, 3.6vw, 3rem); margin-bottom: .75rem; }
+.compare thead td { border-top: 0; border-bottom: 2px solid var(--ink); }
+.compare { table-layout: fixed; margin-top: 2.5rem; }
+.compare th, .compare td { padding-right: 1.25rem; }
+.compare tr > :last-child { background: var(--copy); padding-inline: 1.25rem; font-weight: 700; color: var(--ink); }
+
 /* Întrebări și dicționar */
 .qa details { border-top: 1px solid var(--rule); }
 .qa details:last-child { border-bottom: 1px solid var(--rule); }
@@ -270,14 +278,14 @@ th:last-child, td:last-child { padding-right: 0; }
   .on-red .nav.open { background: var(--red); border-color: #fff; }
   .nav a:not(.btn) { font-size: 1.5rem; font-weight: 650; padding-block: .8rem; }
   .btn-nav { margin-top: .75rem; min-height: 3.25rem; }
-  .split, .reserve, .doors, .flow { grid-template-columns: 1fr; }
+  .split, .reserve, .doors, .flow, .reasons { grid-template-columns: 1fr; }
   .gloss > div { grid-template-columns: 1fr; }
   .foot-in { grid-template-columns: 1fr 1fr; }
   .foot-in > div { grid-column: 1 / -1; }
   .hero .btns .btn { flex: 1 1 100%; }
 
   /* Pe telefon notele stau sub rândul pe care îl corectează. */
-  .sheet { display: block; background: #fff; }
+  .sheet { display: flow-root; background: #fff; }
   .sheet::before { display: none; }
   .sheet-head { padding: 1.25rem 1.1rem 1rem; }
   .line { margin-inline: 1.1rem; grid-template-columns: minmax(0, 1fr) 4.6rem 4.6rem; gap: .6rem; font-size: .9375rem; }
@@ -290,4 +298,6 @@ th:last-child, td:last-child { padding-right: 0; }
   .cards tbody tr:first-child { border-top: 0; }
   .cards th, .cards td { display: block; border: 0; padding: .15rem 0; text-align: left; }
   .cards td[data-l]::before { content: attr(data-l) " "; color: var(--ink-soft); }
+  .compare th { font-size: 1.25rem; }
+  .compare tr > :last-child { margin-top: .6rem; padding: .7rem .85rem; }
 }
