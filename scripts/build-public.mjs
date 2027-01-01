@@ -1,22 +1,138 @@
-// Copiaza fisierele publice ale site-ului in public/ (servit de Worker / Cloudflare).
-import { cp, mkdir, readdir, rm, copyFile } from "node:fs/promises";
+/*
+ * Generează public/ din src/: fiecare pagină din src/pages primește antetul și subsolul comun.
+ * Prima linie a unei pagini este un comentariu JSON: <!--{"title": "...", "description": "..."}-->
+ *   --release  oprește build-ul dacă datele firmei din src/site.config.json lipsesc.
+ */
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = process.cwd();
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const src = path.join(root, "src");
 const out = path.join(root, "public");
+const site = JSON.parse(await readFile(path.join(src, "site.config.json"), "utf8"));
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+const missing = Object.entries(site.company).filter(([, v]) => !v).map(([k]) => k);
+if (missing.length) {
+  const note = `Datele firmei lipsesc din src/site.config.json: ${missing.join(", ")}.`;
+  if (process.argv.includes("--release")) {
+    console.error(note + " Completează-le înainte de publicare: fără ele, formularul nu spune cine prelucrează datele.");
+    process.exit(1);
+  }
+  console.warn("ATENȚIE: " + note);
+}
+
+const c = site.company;
+const company = missing.length
+  ? `<p class="callout">Firma care va opera Orixas nu este încă înregistrată. Datele ei de identificare vor apărea aici înainte de deschiderea rezervărilor. Până atunci ne poți scrie la <a href="mailto:${site.email}">${site.email}</a>.</p>`
+  : `<p>${esc(c.name)} ${esc(c.form)}, CUI ${esc(c.cui)}, Registrul Comerțului ${esc(c.regCom)}, cu sediul în ${esc(c.address)}. Email: <a href="mailto:${site.email}">${site.email}</a>.</p>`;
+const companyLine = missing.length ? "" : `<p>${esc(c.name)} ${esc(c.form)}, CUI ${esc(c.cui)}, ${esc(c.regCom)}, ${esc(c.address)}</p>`;
+
+const logo = `<svg class="logo-mark" viewBox="0 0 48 40" aria-hidden="true"><path d="M30 7C23 2 10 4 6 14c-4 11 4 21 14 20 11-1 17-11 13-20-3-7-11-10-18-7M15 19l7 7L45 3" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const nav = [
+  ["demo", "Demo"],
+  ["contabili", "Contabili"],
+  ["antreprenori", "Antreprenori"],
+  ["pret", "Preț"]
+];
+
+function layout(name, meta, body) {
+  const url = name === "index" ? "/" : "/" + name;
+  const links = nav
+    .map(([id, label]) => `<a href="/${id}"${id === name ? ' aria-current="page"' : ""}>${label}</a>`)
+    .join("");
+  const scripts = ["site", ...(meta.scripts || [])]
+    .map((s) => `<script type="module" src="/assets/js/${s}.js"></script>`)
+    .join("\n");
+  const title = name === "index" ? meta.title : `${meta.title} | Orixas`;
+  return `<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(meta.description)}">
+${meta.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${site.url}${url}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(meta.description)}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:url" content="${site.url}${url}">`}
+<meta name="theme-color" content="${meta.theme === "red" ? "#db0f2c" : "#ffffff"}">
+<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css">
+${(meta.styles || []).map((s) => `<link rel="stylesheet" href="/assets/css/${s}.css">`).join("\n")}
+</head>
+<body class="page-${name}${meta.theme === "red" ? " on-red" : ""}">
+<a class="skip" href="#continut">Sari la conținut</a>
+<header class="top">
+<div class="wrap top-in">
+<a class="logo" href="/" aria-label="Orixas, pagina principală">${logo}<span>Orixas</span></a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="meniu">Meniu</button>
+<nav id="meniu" class="nav" aria-label="Meniu principal">${links}<a class="btn btn-nav" href="/rezerva">Rezervare gratuită</a></nav>
+</div>
+</header>
+<main id="continut">
+${body.trim()}
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<div>
+<a class="logo" href="/" aria-label="Orixas, pagina principală">${logo}<span>Orixas</span></a>
+<p>Produs în pregătire. Demo-ul este o simulare cu date fictive.</p>
+${companyLine}
+<p><a href="mailto:${site.email}">${site.email}</a></p>
+</div>
+<nav aria-label="Produs"><a href="/demo">Demo</a><a href="/contabili">Contabili</a><a href="/antreprenori">Antreprenori</a><a href="/pret">Preț și întrebări</a><a href="/rezerva">Rezervare gratuită</a></nav>
+<nav aria-label="Companie"><a href="/despre">Despre noi</a><a href="/securitate">Securitate și date</a><a href="/termeni">Termeni</a><a href="/confidentialitate">Confidențialitate</a><a href="/cookies">Cookie-uri</a></nav>
+<nav aria-label="Protecția consumatorilor"><a href="https://anpc.ro" rel="noopener">ANPC</a><a href="https://reclamatiisal.anpc.ro" rel="noopener">Soluționarea alternativă a litigiilor</a></nav>
+</div>
+</footer>
+${scripts}
+</body>
+</html>
+`;
+}
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
+await cp(path.join(src, "assets"), path.join(out, "assets"), { recursive: true });
 
-const entries = await readdir(root, { withFileTypes: true });
-const htmlFiles = entries
-  .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
-  .map((entry) => entry.name);
-
-for (const file of htmlFiles) {
-  await copyFile(path.join(root, file), path.join(out, file));
+const urls = [];
+for (const file of (await readdir(path.join(src, "pages"))).filter((f) => f.endsWith(".html")).sort()) {
+  const name = file.slice(0, -5);
+  const source = await readFile(path.join(src, "pages", file), "utf8");
+  const head = source.match(/^<!--(\{.*\})-->\n/);
+  if (!head) throw new Error(`${file}: lipsește comentariul JSON de pe prima linie`);
+  const meta = JSON.parse(head[1]);
+  const body = source
+    .slice(head[0].length)
+    .replaceAll("{{company}}", company)
+    .replaceAll("{{email}}", site.email)
+    .replaceAll("{{updated}}", site.legalUpdated);
+  const unknown = body.match(/\{\{\w+\}\}/);
+  if (unknown) throw new Error(`${file}: marcaj necunoscut ${unknown[0]}`);
+  await writeFile(path.join(out, file), layout(name, meta, body));
+  if (!meta.noindex) urls.push(site.url + (name === "index" ? "/" : "/" + name));
 }
 
-await cp(path.join(root, "assets"), path.join(out, "assets"), { recursive: true });
-
-console.log(`public/: ${htmlFiles.length} pagini HTML + assets/`);
+await writeFile(
+  path.join(out, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc></url>`).join("\n")}\n</urlset>\n`
+);
+await writeFile(path.join(out, "robots.txt"), `User-agent: *\nDisallow: /admin\nSitemap: ${site.url}/sitemap.xml\n`);
+await writeFile(
+  path.join(out, "_headers"),
+  `/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+`
+);
+console.log(`public/: ${urls.length} pagini publice`);

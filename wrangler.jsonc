@@ -3,7 +3,7 @@
   "name": "orixas",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
-  // public/ este generat din fisierele statice ale site-ului: npm run build:public
+  // public/ este generat din src/: npm run build:public
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"

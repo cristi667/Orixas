@@ -6,6 +6,11 @@
       "name": "worker/index.js",
       "type": "esm",
       "path": "./worker/index.js"
+    },
+    {
+      "name": "src/assets/js/cui.js",
+      "type": "esm",
+      "path": "./src/assets/js/cui.js"
     }
   ],
   "assetsDirectory": "./public"
