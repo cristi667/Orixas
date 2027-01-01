@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCui } from "../src/assets/js/cui.js";
 import { firmsLabel, monthlyPrice, timeCost } from "../src/assets/js/pricing.js";
-import { FIRMS, RULES } from "../src/assets/js/demo-data.js";
+import { FIRMS, QUESTIONS, assess, corrected, overpaid, requestText, ruleOf } from "../src/assets/js/demo-data.js";
 
 test("CUI: acceptă cifra de control corectă, cu sau fără RO", () => {
   assert.equal(parseCui("RO 14399840"), "14399840");
@@ -16,7 +16,7 @@ test("CUI: respinge cifra de control greșită și formatele invalide", () => {
 test("demo: firmele fictive nu au CUI valid și orice regulă folosită există", () => {
   for (const firm of FIRMS) {
     assert.equal(parseCui(firm.cui), null, firm.cui);
-    for (const invoice of firm.invoices) for (const rule of invoice.rules) assert.ok(RULES[rule], rule);
+    for (const invoice of firm.invoices) for (const rule of invoice.rules) assert.ok(ruleOf(rule), rule);
   }
 });
 
@@ -38,4 +38,28 @@ test("preț: fiecare firmă la tariful treptei ei", () => {
 
 test("merită: costul timpului și pragul de ore", () => {
   assert.deepEqual(timeCost({ invoices: 150, minutes: 5, hourly: 10, firms: 1 }), { hours: 12.5, cost: 125, price: 100, hoursNeeded: 10 });
+});
+
+test("demo: răspunsul omului schimbă TVA-ul pe toate facturile cu aceeași întrebare", () => {
+  const all = FIRMS[1].invoices.filter((i) => i.lines.some((l) => l.ask === "director"));
+  assert.equal(all.length, 2);
+  for (const i of all) {
+    const half = assess(i, {});
+    assert.deepEqual(half.rules, ["auto"]);
+    assert.deepEqual(assess(i, { director: "personal" }).deductible, half.deductible);
+    const full = assess(i, { director: "firma" });
+    assert.deepEqual([full.rules, full.deductible], [[], i.vat]);
+  }
+  for (const f of FIRMS) for (const l of f.invoices.flatMap((i) => i.lines)) if (l.ask) assert.ok(QUESTIONS[l.ask]);
+});
+
+test("demo: factura corectată și mesajul către furnizor", () => {
+  const find = (id) => FIRMS.flatMap((f) => f.invoices).find((i) => i.id === id);
+  /* 36 de ore x 10 lei în plus = 360 lei, plus TVA 21%. */
+  assert.equal(overpaid(find("CU-086")), 435.6);
+  assert.deepEqual([corrected(find("CU-086")).net, corrected(find("CU-086")).total], [1800, 2178]);
+  assert.deepEqual([corrected(find("UD-118")).vat, corrected(find("UD-118")).deductible, corrected(find("UD-118")).rules], [178.5, 178.5, []]);
+  const text = requestText(find("CU-086"), "Brutăria Demo SRL", (d) => d);
+  for (const part of ["CU-086", "CT-12", "60,00", "50,00", "435,60"]) assert.ok(text.includes(part), part);
+  assert.ok(requestText(find("UD-118"), "X", (d) => d).includes("19%"));
 });

@@ -1,11 +1,11 @@
 /* Demo-ul: dens, ca un instrument de lucru. */
 .page-demo .top .wrap { max-width: none; }
 .app { background: var(--desk); border-top: 1px solid var(--rule); }
-.app-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; padding: .9rem var(--pad); background: #fff; }
+.app-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: .9rem var(--pad); background: #fff; }
 .app-bar h1 { font-size: 2rem; }
 .firm { display: flex; align-items: center; gap: .6rem; }
-.firm select { min-height: 2.75rem; padding: .3rem .7rem; border: 1.5px solid var(--ink-soft); border-radius: 3px; background: #fff; font-weight: 650; max-width: 100%; }
-.views { display: flex; gap: 1.25rem; }
+.firm select { min-height: 2.75rem; padding: .3rem .7rem; border: 1.5px solid var(--ink-soft); border-radius: 3px; background: #fff; font-weight: 650; max-width: 100%; width: 15.5rem; }
+.views { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .views button, .filters button { background: none; border: 0; border-bottom: 3px solid transparent; padding: .6rem 0; cursor: pointer; }
 .views button:hover, .filters button:hover { border-color: var(--rule); }
 .views [aria-pressed=true], .filters [aria-pressed=true] { border-color: var(--red); font-weight: 700; }
@@ -57,6 +57,22 @@
 .findings section { display: grid; gap: .5rem; }
 .findings h3 { color: var(--red-deep); font-size: 1.4rem; font-stretch: 85%; }
 .findings .clean h3 { color: var(--stamp); }
+.findings .ask { background: var(--copy); padding: 1.1rem 1.25rem 1.25rem; }
+.findings .ask h3 { color: var(--ink); }
+.findings .ask.known { background: none; padding: 0 0 0 1rem; border-left: 4px solid var(--stamp); }
+.findings .ask.known h3 { color: var(--stamp); }
+.findings .compare { margin: 0; }
+.compare > div { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
+.compare > div:last-child { border-top: 2px solid var(--ink); font-weight: 750; }
+.compare dd { white-space: nowrap; }
+.case { display: grid; gap: 1rem; border-top: 3px solid var(--ink); padding-top: 1.25rem; }
+.case h3 { font-size: 1.6rem; font-stretch: 85%; }
+.case textarea { width: 100%; font: inherit; padding: .8rem 1rem; border: 1.5px solid var(--ink-soft); border-radius: 3px; }
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; font-size: .9375rem; }
+.steps li { max-width: none; border-top: 5px solid var(--rule); padding-top: .5rem; color: var(--ink-soft); }
+.steps .done { border-color: var(--red); color: var(--ink); }
+.steps [aria-current] { font-weight: 700; }
+.diff { max-width: 32rem; }
 .law { color: var(--ink-soft); font-size: .9375rem; }
 .result-line { border-top: 2px solid var(--ink); padding-top: .8rem; display: flex; justify-content: space-between; gap: 1rem; }
 .act { display: grid; gap: .6rem; }
@@ -84,5 +100,6 @@
   /* Coloana Cantitate se strânge la zero, ca totalurile să rămână aliniate. */
   .paper tbody td:nth-child(2), .paper thead th:nth-child(2) { font-size: 0; padding-inline: 0; width: 0; }
   .paper tfoot [colspan] { white-space: normal; }
+  .steps { grid-template-columns: 1fr 1fr; }
   .bulk { margin-inline: var(--pad); }
 }

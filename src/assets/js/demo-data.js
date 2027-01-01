@@ -49,18 +49,57 @@ export const RULES = {
   }
 };
 
-/* line: [descriere, cantitate, unitate, preț unitar, regulă?] */
+/* Regula depinde de contractul facturii, deci nu apare la „Întreabă legea”. */
+export const CONTRACT_RULE = {
+  title: "Preț peste contract",
+  law: "Verificare după contractul încărcat, fără temei fiscal",
+  plain: "Prețul de pe factură este mai mare decât cel din contract. Cere corectarea sau actul adițional care schimbă prețul."
+};
+export const ruleOf = (id) => (id === "contract" ? CONTRACT_RULE : RULES[id]);
+
+/* Ce nu scrie pe factură. Opțiunea cu `full` înseamnă TVA deductibil integral. */
+export const QUESTIONS = {
+  masina: {
+    text: "Mașina B 00 DMO este folosită doar pentru firmă?",
+    why: "Pe factură nu scrie. Până răspunzi, calculăm prudent, cu 50%.",
+    options: [
+      { id: "firma", label: "Doar pentru firmă", full: true, fact: "Mașina B 00 DMO este folosită doar pentru firmă.", note: "Păstrează foile de parcurs, sunt dovada obișnuită." },
+      { id: "personal", label: "Și personal", fact: "Mașina B 00 DMO este folosită și personal." }
+    ]
+  },
+  director: {
+    text: "Mașina B 00 TST este folosită doar pentru firmă?",
+    why: "Pe factură nu scrie. Până răspunzi, calculăm prudent, cu 50%.",
+    options: [
+      { id: "firma", label: "Doar pentru firmă", full: true, fact: "Mașina B 00 TST este folosită doar pentru firmă.", note: "Păstrează foile de parcurs, sunt dovada obișnuită." },
+      { id: "personal", label: "Și personal", fact: "Mașina B 00 TST este folosită și personal." }
+    ]
+  },
+  vin: {
+    text: "Vinul de la Alimentara Demo este cumpărat ca să îl revinzi?",
+    why: "Pe factură nu scrie. Până răspunzi, calculăm prudent, fără TVA dedus.",
+    options: [
+      { id: "revanzare", label: "Da, îl revând", full: true, fact: "Vinul de la Alimentara Demo este cumpărat pentru revânzare.", note: "Trebuie să apară și în facturile sau bonurile tale de vânzare." },
+      { id: "protocol", label: "Nu, e pentru protocol", fact: "Vinul de la Alimentara Demo este pentru protocol." }
+    ]
+  }
+};
+
+/* line: [descriere, cantitate, unitate, preț unitar, regulă?, întrebare?] */
 const inv = (id, date, partner, lines, extra = {}) => ({ id, date, partner, lines, ...extra });
 
 const SOURCE = [
   {
     cui: "RO 10000001",
     name: "Brutăria Demo SRL",
+    /* Un răspuns dat „mai demult”, ca memoria să se vadă de la început. */
+    known: { masina: "personal" },
     invoices: [
       inv("MD-2041", "2026-12-28", "Moara Demo SRL", [["Făină albă tip 650, sac 25 kg", 40, "saci", 62.5], ["Făină integrală, sac 25 kg", 12, "saci", 71]], { rate: 11 }),
       /* Aceeași factură ca pe prima pagină (src/pages/index.html). */
-      inv("BD-7730", "2026-12-27", "Benzinăria Demo SRL", [["Motorină, autoturism folosit și personal", 62.5, "l", 6.4, "auto"], ["Vin roșu", 2, "sticle", 50, "alcool"], ["Hârtie A4", 6, "topuri", 25]]),
-      inv("AD-0912", "2026-12-23", "Alimentara Demo SRL", [["Cafea boabe 1 kg", 4, "buc", 68], ["Vin roșu 0,75 l", 6, "sticle", 38, "alcool"]]),
+      inv("BD-7730", "2026-12-27", "Benzinăria Demo SRL", [["Motorină, autoturism B 00 DMO", 62.5, "l", 6.4, "auto", "masina"], ["Vin roșu", 2, "sticle", 50, "alcool"], ["Hârtie A4", 6, "topuri", 25]]),
+      inv("AD-0912", "2026-12-23", "Alimentara Demo SRL", [["Cafea boabe 1 kg", 4, "buc", 68], ["Vin roșu 0,75 l", 6, "sticle", 38, "alcool", "vin"]]),
+      inv("CU-086", "2026-12-23", "Curățenie Demo SRL", [["Curățenie spațiu de producție", 36, "ore", 60]], { rule: "contract", contract: { id: "CT-12", date: "2026-09-15", price: 50 } }),
       inv("UD-118", "2026-12-22", "Utilaje Demo SRL", [["Revizie cuptor", 1, "serv", 850]], { rate: 19, rule: "cota" }),
       inv("BR-0305", "2026-12-29", "Cofetăria Exemplu SRL", [["Servicii de coacere, decembrie", 1, "serv", 2400]], { issued: true, rule: "total", statedTotal: 2940 }),
       inv("PD-4410", "2026-12-19", "Papetăria Demo SRL", [["Role casă de marcat", 50, "buc", 2.8], ["Etichete autocolante", 10, "seturi", 14.5]])
@@ -71,7 +110,8 @@ const SOURCE = [
     name: "Transport Demo SRL",
     invoices: [
       inv("BD-7802", "2026-12-29", "Benzinăria Demo SRL", [["Motorină, camion peste 3.500 kg", 410, "l", 6.4]]),
-      inv("SD-556", "2026-12-28", "Service Auto Demo SRL", [["Plăcuțe de frână, autoturism director", 1, "set", 420, "auto"], ["Manoperă", 2, "ore", 180, "auto"]]),
+      inv("SD-556", "2026-12-28", "Service Auto Demo SRL", [["Plăcuțe de frână, autoturism B 00 TST", 1, "set", 420, "auto", "director"], ["Manoperă, B 00 TST", 2, "ore", 180, "auto", "director"]]),
+      inv("BD-7815", "2026-12-27", "Benzinăria Demo SRL", [["Motorină, autoturism B 00 TST", 50, "l", 6.4, "auto", "director"]]),
       inv("SD-551", "2026-12-20", "Service Auto Demo SRL", [["Anvelope camion", 4, "buc", 1350]]),
       inv("SD-551", "2026-12-21", "Service Auto Demo SRL", [["Anvelope camion", 4, "buc", 1350]], { rule: "dublura" }),
       inv("LD-33", "2026-12-18", "Logistică Demo PFA", [["Servicii de dispecerat", 1, "lună", 1900]], { rule: "incasare" }),
@@ -82,7 +122,7 @@ const SOURCE = [
     cui: "RO 30000001",
     name: "Atelier Demo SRL",
     invoices: [
-      inv("LM-804", "2026-12-28", "Lemn Demo SRL", [["Placaj mesteacăn 18 mm", 14, "foi", 212]]),
+      inv("LM-804", "2026-12-28", "Lemn Demo SRL", [["Placaj mesteacăn 18 mm", 14, "foi", 212]], { rule: "contract", contract: { id: "CT-31", date: "2026-10-01", price: 198 } }),
       inv("CD-2207", "2026-12-24", "Cadouri Demo SRL", [["Coș cadou, produse alimentare", 5, "buc", 95], ["Whisky 0,7 l", 5, "sticle", 110, "alcool"]]),
       inv("ID-64", "2026-12-22", "Instalații Demo SRL", [["Înlocuire exhaustor", 1, "serv", 1280]], { rule: "incasare" }),
       inv("FD-019", "2026-12-17", "Ferometal Demo SRL", [["Balamale inox", 120, "buc", 9.5], ["Șuruburi 4x40", 8, "cutii", 31]], { rate: 19, rule: "cota" }),
@@ -95,15 +135,15 @@ const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 /* Cât din TVA se poate deduce acum, pe fiecare regulă. */
 const SHARE = { auto: 0.5, alcool: 0, incasare: 0, cota: 0, dublura: 0 };
 /* Regulile care cer respingerea facturii, nu aprobarea cu TVA corectat. */
-const BLOCKING = new Set(["cota", "total", "dublura"]);
+const BLOCKING = new Set(["cota", "total", "dublura", "contract"]);
 
 function compute(source, key) {
   const rate = source.rate ?? 21;
-  const lines = source.lines.map(([label, qty, unit, price, rule]) => {
+  const lines = source.lines.map(([label, qty, unit, price, rule, ask]) => {
     const net = round(qty * price);
     const vat = round((net * rate) / 100);
     const applied = rule || source.rule;
-    return { label, qty, unit, price, rule, net, vat, deductible: applied in SHARE ? round(vat * SHARE[applied]) : vat };
+    return { label, qty, unit, price, rule, ask, net, vat, deductible: applied in SHARE ? round(vat * SHARE[applied]) : vat };
   });
   const sum = (field) => round(lines.reduce((total, line) => total + line[field], 0));
   const net = sum("net");
@@ -111,11 +151,46 @@ function compute(source, key) {
   const total = round(net + vat);
   const rules = [...new Set([source.rule, ...lines.map((l) => l.rule)].filter(Boolean))];
   return {
-    ...source, key, rate, lines, net, vat, total, rules,
+    ...source, source, key, rate, lines, net, vat, total, rules,
     statedTotal: source.statedTotal ?? total,
     deductible: source.issued ? 0 : sum("deductible"),
     blocking: rules.some((r) => BLOCKING.has(r))
   };
+}
+
+/* Factura văzută prin răspunsurile date de om: un răspuns poate scoate o corectură. */
+export function assess(invoice, answers) {
+  const facts = [...new Set(invoice.lines.map((l) => l.ask).filter(Boolean))]
+    .map((ask) => ({ ask, option: QUESTIONS[ask].options.find((o) => o.id === answers[ask]) }));
+  const full = new Set(facts.filter((f) => f.option?.full).map((f) => f.ask));
+  const lines = invoice.lines.map((l) => (full.has(l.ask) ? { ...l, rule: undefined, deductible: l.vat } : l));
+  return {
+    ...invoice, lines, facts,
+    rules: [...new Set([invoice.rule, ...lines.map((l) => l.rule)].filter(Boolean))],
+    deductible: invoice.issued ? 0 : round(lines.reduce((t, l) => t + l.deductible, 0))
+  };
+}
+
+/* Cum ar arăta factura corectată de furnizor. Contractul se aplică primului rând. */
+export function corrected({ source, key }) {
+  const lines = source.contract
+    ? source.lines.map((l, n) => (n ? l : [l[0], l[1], l[2], source.contract.price, ...l.slice(4)]))
+    : source.lines;
+  return compute({ ...source, lines, rule: undefined, rate: source.rule === "cota" ? 21 : source.rate }, key);
+}
+
+/* Cât s-a facturat peste contract, cu TVA. */
+export const overpaid = (i) => (i.contract ? round(i.total - corrected(i).total) : 0);
+
+/* Regulile pe care le rezolvă furnizorul, nu noi. */
+export const canRequest = (i) => !i.issued && (i.rule === "cota" || i.rule === "contract");
+
+export function requestText(i, firm, date) {
+  const [line] = i.lines;
+  const reason = i.contract
+    ? `Pe factura ${i.id} din ${date(i.date)}, prețul pentru „${line.label}” este de ${money(line.price)} lei. În contractul ${i.contract.id} din ${date(i.contract.date)}, prețul este de ${money(i.contract.price)} lei.\n\nDiferența este de ${money(overpaid(i))} lei, cu TVA. Vă rugăm să ne trimiteți factura corectată sau actul adițional care schimbă prețul.`
+    : `Factura ${i.id} din ${date(i.date)} are TVA de ${i.rate}%. Pentru livrările de după 1 august 2025, cota standard este de 21%, conform art. 291 alin. (1) din Codul fiscal.\n\nVă rugăm să ne trimiteți factura corectată. Dacă factura se referă la o livrare mai veche, spuneți-ne data livrării.`;
+  return `Bună ziua,\n\n${reason}\n\nMulțumim,\n${firm}`;
 }
 
 export const FIRMS = SOURCE.map((firm) => ({
