@@ -11,13 +11,20 @@
   "observability": {
     "enabled": true
   },
-  // In productie inlocuieste database_id cu id-ul real:
-  //   npx wrangler d1 create orixas-accounts
+  // orixas.app redirectioneaza catre www printr-o regula din zona Cloudflare.
+  "routes": [{ "pattern": "www.orixas.app", "custom_domain": true }],
+  "workers_dev": false,
+  // Secretele RESEND_API_KEY si ADMIN_TOKEN se pun cu: npx wrangler secret put NUME
+  "vars": {
+    "SITE_URL": "https://www.orixas.app",
+    "EMAIL_FROM": "Orixas <rezervari@updates.orixas.app>",
+    "EMAIL_REPLY_TO": "contact@orixas.app"
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "orixas-accounts",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "8b6d217d-d41b-41b3-9330-a6dfc4c66d56"
     }
   ]
 }

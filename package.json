@@ -10,7 +10,7 @@
     "test": "node --test",
     "db:local": "wrangler d1 execute orixas-accounts --local --file=migrations/0003_reservations.sql",
     "db:remote": "wrangler d1 execute orixas-accounts --remote --file=migrations/0003_reservations.sql",
-    "deploy": "node scripts/build-public.mjs --release && wrangler deploy"
+    "deploy": "node scripts/build-public.mjs && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.38.0"

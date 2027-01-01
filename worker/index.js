@@ -12,7 +12,7 @@
  *   POST /api/admin/reservations/:id/seat     -> dă un loc liber cuiva de pe lista de așteptare
  *   POST /api/admin/reservations/:id/delete   -> șterge rezervarea și eliberează locul
  *
- * Variabile: RESEND_API_KEY, EMAIL_FROM, ADMIN_TOKEN (secrete), SITE_URL (opțional),
+ * Variabile: RESEND_API_KEY, ADMIN_TOKEN (secrete); EMAIL_FROM, EMAIL_REPLY_TO, SITE_URL (wrangler.jsonc);
  *            RESEND_API_BASE (doar pentru teste).
  */
 
@@ -176,12 +176,16 @@ function emailHtml(paragraphs, button) {
   return `<div style="font:16px/1.5 Arial,sans-serif;color:#15173d;max-width:560px">${body}${action}</div>`;
 }
 
-async function sendEmail(env, to, subject, html) {
+async function sendEmail(env, to, subject, html, key) {
   const base = String(env.RESEND_API_BASE || "https://api.resend.com").replace(/\/+$/, "");
   const response = await fetch(base + "/emails", {
     method: "POST",
-    headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, html })
+    headers: {
+      authorization: "Bearer " + env.RESEND_API_KEY,
+      "content-type": "application/json",
+      "idempotency-key": key
+    },
+    body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], reply_to: env.EMAIL_REPLY_TO || undefined, subject, html })
   });
   if (!response.ok) throw new Error("Resend HTTP " + response.status);
 }
@@ -198,7 +202,8 @@ function sendConfirmRequest(env, site, row, token) {
         "Dacă nu ai făcut tu cererea, ignoră mesajul. Locul nu se ocupă, iar datele se șterg automat."
       ],
       { url: `${site}/confirmare#${token}`, label: "Confirmă rezervarea" }
-    )
+    ),
+    "confirm/" + token.slice(0, 16)
   );
 }
 
@@ -214,7 +219,8 @@ function sendStatus(env, site, row, token) {
         : `Toate cele ${TOTAL_SEATS} de locuri sunt ocupate. Firma cu CUI ${row.cui} este pe lista de așteptare și îți scriem dacă se eliberează un loc.`,
       "Nu ai nimic de plătit acum. Îți scriem înainte de lansare, iar atunci decizi dacă activezi abonamentul.",
       `Te-ai răzgândit? <a href="${site}/anulare#${token}">Anulează rezervarea</a> și îți ștergem datele.`
-    ])
+    ]),
+    row.status + "/" + token.slice(0, 16)
   );
 }
 

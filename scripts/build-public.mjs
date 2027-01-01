@@ -1,7 +1,8 @@
 /*
  * Generează public/ din src/: fiecare pagină din src/pages primește antetul și subsolul comun.
  * Prima linie a unei pagini este un comentariu JSON: <!--{"title": "...", "description": "..."}-->
- *   --release  oprește build-ul dacă datele firmei din src/site.config.json lipsesc.
+ * Cât timp companyRegistered este false în src/site.config.json, site-ul spune că proiectul este
+ * pre-revenue și că firma nu este înregistrată. Când devine true, toate datele firmei sunt obligatorii.
  */
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,21 +15,17 @@ const site = JSON.parse(await readFile(path.join(src, "site.config.json"), "utf8
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+const registered = site.companyRegistered;
 const missing = Object.entries(site.company).filter(([, v]) => !v).map(([k]) => k);
-if (missing.length) {
-  const note = `Datele firmei lipsesc din src/site.config.json: ${missing.join(", ")}.`;
-  if (process.argv.includes("--release")) {
-    console.error(note + " Completează-le înainte de publicare: fără ele, formularul nu spune cine prelucrează datele.");
-    process.exit(1);
-  }
-  console.warn("ATENȚIE: " + note);
+if (registered && missing.length) {
+  throw new Error(`Datele firmei lipsesc din src/site.config.json: ${missing.join(", ")}`);
 }
 
 const c = site.company;
-const company = missing.length
-  ? `<p class="callout">Firma care va opera Orixas nu este încă înregistrată. Datele ei de identificare vor apărea aici înainte de deschiderea rezervărilor. Până atunci ne poți scrie la <a href="mailto:${site.email}">${site.email}</a>.</p>`
+const company = !registered
+  ? `<p class="callout">Orixas este un proiect pre-revenue: nu are încă venituri, clienți plătitori sau o firmă înregistrată. Până la înregistrarea firmei, de site și de datele tale răspunde inițiatorul proiectului, pe care îl poți contacta la <a href="mailto:${site.email}">${site.email}</a>.</p>`
   : `<p>${esc(c.name)} ${esc(c.form)}, CUI ${esc(c.cui)}, Registrul Comerțului ${esc(c.regCom)}, cu sediul în ${esc(c.address)}. Email: <a href="mailto:${site.email}">${site.email}</a>.</p>`;
-const companyLine = missing.length ? "" : `<p>${esc(c.name)} ${esc(c.form)}, CUI ${esc(c.cui)}, ${esc(c.regCom)}, ${esc(c.address)}</p>`;
+const companyLine = !registered ? "<p>Proiect pre-revenue. Firma nu este încă înregistrată.</p>" : `<p>${esc(c.name)} ${esc(c.form)}, CUI ${esc(c.cui)}, ${esc(c.regCom)}, ${esc(c.address)}</p>`;
 
 const logo = `<svg class="logo-mark" viewBox="0 0 48 40" aria-hidden="true"><path d="M30 7C23 2 10 4 6 14c-4 11 4 21 14 20 11-1 17-11 13-20-3-7-11-10-18-7M15 19l7 7L45 3" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -83,7 +80,7 @@ ${body.trim()}
 <div class="wrap foot-in">
 <div>
 <a class="logo" href="/" aria-label="Orixas, pagina principală">${logo}<span>Orixas</span></a>
-<p>Produs în pregătire. Demo-ul este o simulare cu date fictive.</p>
+<p>Demo-ul este o simulare cu date fictive.</p>
 ${companyLine}
 <p><a href="mailto:${site.email}">${site.email}</a></p>
 </div>

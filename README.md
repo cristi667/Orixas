@@ -15,14 +15,17 @@ npm run dev
 npm test
 ```
 
-## Înainte de publicare
+## Publicare
 
-1. Completează firma în `src/site.config.json`. `npm run deploy` se oprește dacă lipsește.
-2. Pune `database_id` real în `wrangler.jsonc` (`npx wrangler d1 create orixas-accounts`).
-3. Adaugă secretele cu `npx wrangler secret put NUME`:
-   - `RESEND_API_KEY`: cheia Resend
-   - `EMAIL_FROM`: de exemplu `Orixas <rezervari@orixas.app>`, pe un domeniu verificat în Resend
-   - `ADMIN_TOKEN`: un text lung și aleator, pentru `/admin`
-4. `npm run deploy`
+Site-ul rulează pe Cloudflare la https://www.orixas.app, iar emailurile pleacă prin Resend de la `rezervari@updates.orixas.app`.
 
-Fără Resend, formularul răspunde că rezervările nu sunt deschise încă.
+`npm run deploy` publică o versiune nouă (cere autentificare cu `npx wrangler login`).
+
+Secrete, puse cu `npx wrangler secret put NUME`:
+
+- `RESEND_API_KEY`: cheie doar pentru trimitere
+- `ADMIN_TOKEN`: parola pentru `/admin`
+
+## Când se înregistrează firma
+
+În `src/site.config.json` completează `company` și pune `companyRegistered` pe `true`. Textele despre proiectul pre-revenue din `pret.html`, `despre.html` și `termeni.html` se schimbă manual.

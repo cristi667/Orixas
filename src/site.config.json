@@ -1,7 +1,8 @@
 {
-  "url": "https://orixas.app",
+  "url": "https://www.orixas.app",
   "email": "contact@orixas.app",
   "legalUpdated": "1 ianuarie 2027",
+  "companyRegistered": false,
   "company": {
     "name": "",
     "form": "",
