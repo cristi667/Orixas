@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCui } from "../src/assets/js/cui.js";
+import { firmsLabel, monthlyPrice } from "../src/assets/js/pricing.js";
 import { FIRMS, RULES } from "../src/assets/js/demo-data.js";
 
 test("CUI: acceptă cifra de control corectă, cu sau fără RO", () => {
@@ -26,4 +27,11 @@ test("demo: sumele corespund exemplelor fiscale", () => {
   assert.equal(find("BR-0305").total, 2904);
   assert.equal(find("LD-33").deductible, 0);
   for (const i of FIRMS.flatMap((f) => f.invoices)) assert.ok(i.deductible <= i.vat, i.id);
+});
+
+test("preț: fiecare firmă la tariful treptei ei", () => {
+  const expected = { 1: 100, 2: 160, 5: 340, 6: 390, 10: 590, 15: 840, 16: 880, 30: 1440, 31: 1475, 50: 2140 };
+  for (const [firms, price] of Object.entries(expected)) assert.equal(monthlyPrice(Number(firms)), price, firms);
+  for (let n = 1; n < 200; n += 1) assert.ok(monthlyPrice(n + 1) > monthlyPrice(n));
+  assert.deepEqual([1, 5, 20, 101, 120].map(firmsLabel), ["1 firmă", "5 firme", "20 de firme", "101 firme", "120 de firme"]);
 });

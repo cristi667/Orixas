@@ -190,6 +190,11 @@ th:last-child, td:last-child { padding-right: 0; }
 .copy .plain li, .copy td, .copy th, .copy .qa details { border-color: #eab4b6; }
 .red .plain li { border-color: rgb(255 255 255 / .4); }
 
+.tiers { font-size: clamp(1.1rem, 1.6vw, 1.3rem); }
+.calc { display: grid; gap: 1rem; margin-top: .5rem; }
+.calc .field { max-width: 11rem; }
+.calc .big { display: block; font-size: clamp(3rem, 6vw, 5rem); color: var(--red); margin-bottom: .5rem; }
+
 /* Întrebări și dicționar */
 .qa details { border-top: 1px solid var(--rule); }
 .qa details:last-child { border-bottom: 1px solid var(--rule); }

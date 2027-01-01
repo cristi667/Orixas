@@ -1,5 +1,6 @@
 import { parseCui } from "./cui.js";
 import { post } from "./api.js";
+import { euro, firmsLabel, monthlyPrice, validCount } from "./pricing.js";
 
 const form = document.getElementById("rezervare");
 const submit = form.querySelector("[type=submit]");
@@ -36,6 +37,13 @@ function showErrors(errors) {
 
 form.addEventListener("input", (event) => setError(event.target.name, ""));
 
+form.firmsCount.addEventListener("input", () => {
+  const n = Number(form.firmsCount.value);
+  document.getElementById("pret-estimat").textContent = validCount(n)
+    ? `După lansare, ${firmsLabel(n)} ar costa ${euro(monthlyPrice(n))} pe lună. Acum nu plătești nimic.`
+    : "Prețul scade pe măsură ce ai mai multe firme.";
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   status.textContent = "";
@@ -56,7 +64,7 @@ form.addEventListener("submit", async (event) => {
   if (!parseCui(data.cui)) {
     errors.push({ field: "cui", message: "CUI-ul nu este valid. Verifică cifrele de pe certificatul de înregistrare." });
   }
-  if (data.role === "contabil" && !(Number.isInteger(data.firmsCount) && data.firmsCount >= 1 && data.firmsCount <= 5000)) {
+  if (data.role === "contabil" && !validCount(data.firmsCount)) {
     errors.push({ field: "firmsCount", message: "Scrie un număr între 1 și 5000." });
   }
   if (!data.consentLegal) errors.push({ field: "consentLegal", message: "Bifează acordul ca să poți rezerva." });
