@@ -72,6 +72,13 @@
 .steps li { max-width: none; border-top: 5px solid var(--rule); padding-top: .5rem; color: var(--ink-soft); }
 .steps .done { border-color: var(--red); color: var(--ink); }
 .steps [aria-current] { font-weight: 700; }
+.gains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem 2.5rem; border-block: 3px solid var(--ink); padding-block: 1.5rem; }
+.gains dd { display: grid; gap: .35rem; }
+.gains strong { font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 800; font-stretch: 72%; line-height: 1.1; }
+.gains > :first-child strong { color: var(--red); }
+.gains span { color: var(--ink-soft); font-size: .9375rem; }
+.open-items { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2.5rem; }
+.open-items ul { padding-left: 1.2rem; margin-top: .4rem; }
 .diff { max-width: 32rem; }
 .law { color: var(--ink-soft); font-size: .9375rem; }
 .result-line { border-top: 2px solid var(--ink); padding-top: .8rem; display: flex; justify-content: space-between; gap: 1rem; }
@@ -101,5 +108,6 @@
   .paper tbody td:nth-child(2), .paper thead th:nth-child(2) { font-size: 0; padding-inline: 0; width: 0; }
   .paper tfoot [colspan] { white-space: normal; }
   .steps { grid-template-columns: 1fr 1fr; }
+  .gains, .open-items { grid-template-columns: 1fr; }
   .bulk { margin-inline: var(--pad); }
 }

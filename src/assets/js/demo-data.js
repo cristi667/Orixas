@@ -55,7 +55,12 @@ export const CONTRACT_RULE = {
   law: "Verificare după contractul încărcat, fără temei fiscal",
   plain: "Prețul de pe factură este mai mare decât cel din contract. Cere corectarea sau actul adițional care schimbă prețul."
 };
-export const ruleOf = (id) => (id === "contract" ? CONTRACT_RULE : RULES[id]);
+export const SUSPECT_RULE = {
+  title: "Furnizor necunoscut",
+  law: "Verificare internă, fără temei fiscal",
+  plain: "Este prima factură de la acest furnizor și nu există un contract sau o comandă. Confirmă că ai cerut serviciul înainte să plătești."
+};
+export const ruleOf = (id) => ({ contract: CONTRACT_RULE, suspect: SUSPECT_RULE })[id] ?? RULES[id];
 
 /* Ce nu scrie pe factură. Opțiunea cu `full` înseamnă TVA deductibil integral. */
 export const QUESTIONS = {
@@ -82,6 +87,14 @@ export const QUESTIONS = {
       { id: "revanzare", label: "Da, îl revând", full: true, fact: "Vinul de la Alimentara Demo este cumpărat pentru revânzare.", note: "Trebuie să apară și în facturile sau bonurile tale de vânzare." },
       { id: "protocol", label: "Nu, e pentru protocol", fact: "Vinul de la Alimentara Demo este pentru protocol." }
     ]
+  },
+  promovare: {
+    text: "Ai comandat ceva de la Promovare Demo SRL?",
+    why: "Nu găsim un contract sau o comandă. Până răspunzi, nu includem factura la TVA deductibil.",
+    options: [
+      { id: "da", label: "Da, am comandat", full: true, fact: "Promovare Demo SRL este un furnizor confirmat de tine.", note: "Încarcă și contractul, ca să putem compara prețul data viitoare." },
+      { id: "nu", label: "Nu, nu știu de ea", fact: "Nu ai comandat nimic de la Promovare Demo SRL." }
+    ]
   }
 };
 
@@ -100,6 +113,7 @@ const SOURCE = [
       inv("BD-7730", "2026-12-27", "Benzinăria Demo SRL", [["Motorină, autoturism B 00 DMO", 62.5, "l", 6.4, "auto", "masina"], ["Vin roșu", 2, "sticle", 50, "alcool"], ["Hârtie A4", 6, "topuri", 25]]),
       inv("AD-0912", "2026-12-23", "Alimentara Demo SRL", [["Cafea boabe 1 kg", 4, "buc", 68], ["Vin roșu 0,75 l", 6, "sticle", 38, "alcool", "vin"]]),
       inv("CU-086", "2026-12-23", "Curățenie Demo SRL", [["Curățenie spațiu de producție", 36, "ore", 60]], { rule: "contract", contract: { id: "CT-12", date: "2026-09-15", price: 50 } }),
+      inv("PM-007", "2026-12-22", "Promovare Demo SRL", [["Pachet promovare online", 1, "buc", 1490, "suspect", "promovare"]]),
       inv("UD-118", "2026-12-22", "Utilaje Demo SRL", [["Revizie cuptor", 1, "serv", 850]], { rate: 19, rule: "cota" }),
       inv("BR-0305", "2026-12-29", "Cofetăria Exemplu SRL", [["Servicii de coacere, decembrie", 1, "serv", 2400]], { issued: true, rule: "total", statedTotal: 2940 }),
       inv("PD-4410", "2026-12-19", "Papetăria Demo SRL", [["Role casă de marcat", 50, "buc", 2.8], ["Etichete autocolante", 10, "seturi", 14.5]])
@@ -133,9 +147,9 @@ const SOURCE = [
 
 const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 /* Cât din TVA se poate deduce acum, pe fiecare regulă. */
-const SHARE = { auto: 0.5, alcool: 0, incasare: 0, cota: 0, dublura: 0 };
+const SHARE = { auto: 0.5, alcool: 0, incasare: 0, cota: 0, dublura: 0, suspect: 0 };
 /* Regulile care cer respingerea facturii, nu aprobarea cu TVA corectat. */
-const BLOCKING = new Set(["cota", "total", "dublura", "contract"]);
+const BLOCKING = new Set(["cota", "total", "dublura", "contract", "suspect"]);
 
 function compute(source, key) {
   const rate = source.rate ?? 21;
@@ -164,15 +178,19 @@ export function assess(invoice, answers) {
     .map((ask) => ({ ask, option: QUESTIONS[ask].options.find((o) => o.id === answers[ask]) }));
   const full = new Set(facts.filter((f) => f.option?.full).map((f) => f.ask));
   const lines = invoice.lines.map((l) => (full.has(l.ask) ? { ...l, rule: undefined, deductible: l.vat } : l));
+  const rules = [...new Set([invoice.rule, ...lines.map((l) => l.rule)].filter(Boolean))];
   return {
-    ...invoice, lines, facts,
-    rules: [...new Set([invoice.rule, ...lines.map((l) => l.rule)].filter(Boolean))],
+    ...invoice, lines, facts, rules,
+    blocking: rules.some((r) => BLOCKING.has(r)),
     deductible: invoice.issued ? 0 : round(lines.reduce((t, l) => t + l.deductible, 0))
   };
 }
 
-/* Cum ar arăta factura corectată de furnizor. Contractul se aplică primului rând. */
-export function corrected({ source, key }) {
+const isSuspect = (i) => i.rules.includes("suspect");
+
+/* Cum ar arăta factura corectată de furnizor. Contractul se aplică primului rând, iar factura necerută se stornează. */
+export function corrected({ source, key, rules }) {
+  if (rules.includes("suspect")) return compute({ ...source, lines: source.lines.map(([label, , unit, price]) => [label, 0, unit, price]) }, key);
   const lines = source.contract
     ? source.lines.map((l, n) => (n ? l : [l[0], l[1], l[2], source.contract.price, ...l.slice(4)]))
     : source.lines;
@@ -183,14 +201,42 @@ export function corrected({ source, key }) {
 export const overpaid = (i) => (i.contract ? round(i.total - corrected(i).total) : 0);
 
 /* Regulile pe care le rezolvă furnizorul, nu noi. */
-export const canRequest = (i) => !i.issued && (i.rule === "cota" || i.rule === "contract");
+export const canRequest = (i) => !i.issued && (i.rule === "cota" || i.rule === "contract" || isSuspect(i));
 
 export function requestText(i, firm, date) {
   const [line] = i.lines;
-  const reason = i.contract
+  const reason = isSuspect(i)
+    ? `Am primit factura ${i.id} din ${date(i.date)}, în valoare de ${money(i.total)} lei, pentru „${line.label}”. Nu găsim un contract sau o comandă pentru acest serviciu.\n\nVă rugăm să ne trimiteți documentul pe baza căruia ați emis factura. Dacă a fost emisă din greșeală, vă rugăm să o stornați.`
+    : i.contract
     ? `Pe factura ${i.id} din ${date(i.date)}, prețul pentru „${line.label}” este de ${money(line.price)} lei. În contractul ${i.contract.id} din ${date(i.contract.date)}, prețul este de ${money(i.contract.price)} lei.\n\nDiferența este de ${money(overpaid(i))} lei, cu TVA. Vă rugăm să ne trimiteți factura corectată sau actul adițional care schimbă prețul.`
     : `Factura ${i.id} din ${date(i.date)} are TVA de ${i.rate}%. Pentru livrările de după 1 august 2025, cota standard este de 21%, conform art. 291 alin. (1) din Codul fiscal.\n\nVă rugăm să ne trimiteți factura corectată. Dacă factura se referă la o livrare mai veche, spuneți-ne data livrării.`;
   return `Bună ziua,\n\n${reason}\n\nMulțumim,\n${firm}`;
+}
+
+/*
+ * Ce a ieșit din deciziile omului. Sumele sunt separate, pentru că nu sunt același fel de bani:
+ * stopped = bani de plată opriți; waiting = partea din ei care depinde încă de furnizor;
+ * gained = TVA deductibil în plus, după răspunsuri și facturi corectate; avoided = TVA care ar fi fost dedus greșit.
+ */
+export function results(invoices, decisions, cases) {
+  const r = { stopped: 0, waiting: 0, gained: 0, avoided: 0 };
+  for (const i of invoices) {
+    const d = decisions[i.key];
+    if (!d || i.issued) continue;
+    const closed = cases[i.key]?.step === "closed";
+    if (d.action === "rejected") {
+      const stopped = isSuspect(i) || i.rules.includes("dublura") ? i.total : overpaid(i);
+      r.stopped += stopped;
+      if (cases[i.key] && !closed) r.waiting += stopped;
+      if (closed && i.rule === "cota") r.gained += corrected(i).deductible;
+    } else if (!d.override) {
+      const before = compute(i.source, i.key);
+      if (!isSuspect(before)) r.gained += i.deductible - before.deductible;
+      /* La TVA la încasare deducerea doar se amână, deci nu o numărăm. */
+      if (i.rule !== "incasare") r.avoided += i.vat - i.deductible;
+    }
+  }
+  return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, round(v)]));
 }
 
 export const FIRMS = SOURCE.map((firm) => ({

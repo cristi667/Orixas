@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCui } from "../src/assets/js/cui.js";
 import { firmsLabel, monthlyPrice, timeCost } from "../src/assets/js/pricing.js";
-import { FIRMS, QUESTIONS, assess, corrected, overpaid, requestText, ruleOf } from "../src/assets/js/demo-data.js";
+import { FIRMS, QUESTIONS, assess, corrected, overpaid, requestText, results, ruleOf } from "../src/assets/js/demo-data.js";
 
 test("CUI: acceptă cifra de control corectă, cu sau fără RO", () => {
   assert.equal(parseCui("RO 14399840"), "14399840");
@@ -62,4 +62,27 @@ test("demo: factura corectată și mesajul către furnizor", () => {
   const text = requestText(find("CU-086"), "Brutăria Demo SRL", (d) => d);
   for (const part of ["CU-086", "CT-12", "60,00", "50,00", "435,60"]) assert.ok(text.includes(part), part);
   assert.ok(requestText(find("UD-118"), "X", (d) => d).includes("19%"));
+});
+
+test("demo: furnizorul necunoscut blochează factura până răspunde omul", () => {
+  const i = FIRMS[0].invoices.find((x) => x.id === "PM-007");
+  assert.deepEqual([assess(i, {}).blocking, assess(i, {}).deductible], [true, 0]);
+  assert.deepEqual([assess(i, { promovare: "da" }).blocking, assess(i, { promovare: "da" }).deductible], [false, 312.9]);
+  assert.equal(corrected(assess(i, { promovare: "nu" })).total, 0);
+  assert.match(requestText(assess(i, {}), "X", (d) => d), /1\.802,90 lei.*Nu găsim un contract/);
+});
+
+test("demo: rezumatul nu amestecă banii opriți cu TVA-ul", () => {
+  const view = (n, answers) => FIRMS[n].invoices.map((i) => assess(i, answers));
+  const no = { action: "rejected" };
+  const yes = { action: "approved" };
+  const bakery = view(0, {});
+  const key = (id) => bakery.find((i) => i.id === id).key;
+  const decisions = { [key("CU-086")]: no, [key("PM-007")]: no, [key("UD-118")]: no, [key("BD-7730")]: yes };
+  const cases = { [key("CU-086")]: { step: "closed" }, [key("PM-007")]: { step: "sent" }, [key("UD-118")]: { step: "closed" } };
+  assert.deepEqual(results(bakery, decisions, cases), { stopped: 2238.5, waiting: 1802.9, gained: 178.5, avoided: 63 });
+  const transport = view(1, { director: "firma" });
+  const all = Object.fromEntries(transport.map((i) => [i.key, i.rules.includes("dublura") ? no : yes]));
+  /* Dublura de 6.534 lei se oprește; jumătate din TVA-ul celor două facturi auto se câștigă; TVA la încasare doar se amână. */
+  assert.deepEqual(results(transport, all, {}), { stopped: 6534, waiting: 0, gained: 115.5, avoided: 0 });
 });

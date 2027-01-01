@@ -1,6 +1,6 @@
-import { FIRMS, QUESTIONS, RULES, assess, canRequest, corrected, money, overpaid, requestText, ruleOf } from "./demo-data.js";
+import { FIRMS, QUESTIONS, RULES, assess, canRequest, corrected, money, overpaid, requestText, results, ruleOf } from "./demo-data.js";
 
-const KEY = "orixasDemo2";
+const KEY = "orixasDemo3";
 const $ = (id) => document.getElementById(id);
 const screen = $("ecran");
 const FILTERS = { todo: "De verificat", approved: "Aprobate", rejected: "Respinse", all: "Toate" };
@@ -176,7 +176,7 @@ function actions(i) {
       : [button("Aprobă trimiterea", true, "approved"), button("Oprește trimiterea", false, "rejected")];
   }
   if (i.blocking) {
-    return [button(i.rules.includes("dublura") ? "Respinge dublura" : "Respinge și cere corectarea", true, "rejected"),
+    return [button(i.rules.includes("dublura") ? "Respinge dublura" : i.rules.includes("suspect") ? "Respinge și cere explicații" : "Respinge și cere corectarea", true, "rejected"),
       button("Aprobă așa cum e", false, "approved", true)];
   }
   if (i.rules.length) {
@@ -191,8 +191,12 @@ function factPanel(ask, option) {
   const answer = (id) => {
     const cui = firm().cui;
     const { [ask]: removed, ...rest } = answersOf(firm());
-    const others = firm().invoices.filter((i) => i.facts.some((f) => f.ask === ask)).length;
-    update({ answers: { ...state.answers, [cui]: id ? { ...rest, [ask]: id } : { ...rest, [ask]: null } } },
+    const same = firm().invoices.filter((i) => i.facts.some((f) => f.ask === ask));
+    const others = same.length;
+    /* Dacă răspunsul se schimbă, o factură deja respinsă pentru el se judecă din nou. */
+    const open = same.filter((i) => state.cases[i.key]).map((i) => i.key);
+    const without = (all) => Object.fromEntries(Object.entries(all).filter(([key]) => !open.includes(key)));
+    update({ decisions: without(state.decisions), cases: without(state.cases), answers: { ...state.answers, [cui]: id ? { ...rest, [ask]: id } : { ...rest, [ask]: null } } },
       { say: id ? `Am ținut minte. Răspunsul se aplică la ${plural(others, "factură", "facturi")}.` : "Răspunsul a fost șters. Alege din nou." });
   };
   return h("section", { class: "ask" + (option ? " known" : "") },
@@ -240,6 +244,7 @@ function finished() {
       nextFirm >= 0
         ? h("button", { type: "button", class: "btn white", onclick: () => update({ firm: nextFirm, selected: null, filter: "todo" }, { focus: true }) }, `Treci la ${FIRMS[nextFirm].name}`)
         : h("a", { class: "btn white", href: "/rezerva" }, "Rezervă gratuit un loc"),
+      h("button", { type: "button", class: "btn ghost", onclick: () => update({ view: "rezumat" }, { focus: true }) }, "Vezi rezumatul"),
       nextFirm < 0 && h("a", { class: "btn ghost", href: "/anunt" }, "Anunță-mă la lansare"),
       h("button", { type: "button", class: "btn ghost", onclick: exportCsv }, "Descarcă facturile aprobate")));
 }
@@ -258,6 +263,7 @@ function invoicesView() {
 /* -------------------------------------------------------------- urmăriri */
 
 const STEPS = { draft: "Mesaj pregătit", sent: "Trimis furnizorului", fixed: "Factura corectată a sosit", closed: "Rezolvat" };
+const SUSPECT_STEPS = { ...STEPS, fixed: "Factura a fost stornată" };
 
 function setCase(i, patch, say) {
   update({ cases: { ...state.cases, [i.key]: { ...state.cases[i.key], ...patch } } }, { say });
@@ -265,6 +271,7 @@ function setCase(i, patch, say) {
 
 function caseCard(i) {
   const c = state.cases[i.key];
+  const suspect = i.rules.includes("suspect");
   const at = Object.keys(STEPS).indexOf(c.step);
   const now = corrected(i);
   const id = "mesaj-" + i.key;
@@ -274,22 +281,22 @@ function caseCard(i) {
   return h("article", { class: "case" },
     h("h3", {}, `${i.partner}, factura ${i.id}`),
     h("p", { class: "law" }, headline(i)),
-    h("ol", { class: "steps" }, Object.values(STEPS).map((label, n) =>
+    h("ol", { class: "steps" }, Object.values(suspect ? SUSPECT_STEPS : STEPS).map((label, n) =>
       h("li", { class: n <= at ? "done" : null, "aria-current": n === at && "step" }, label))),
     c.step === "draft" && [
       h("div", { class: "field" }, h("label", { for: id }, "Mesajul către furnizor"),
         h("textarea", { id, rows: 11, oninput: (e) => { state.cases[i.key].text = e.target.value; save(); } }, c.text)),
       h("div", { class: "btns" }, button("Aprobă și trimite", true, () => setCase(i, { step: "sent" }, "Simulare: mesajul a fost marcat ca trimis. Nu a plecat niciun email.")))],
     c.step === "sent" && [
-      h("p", {}, "Orixas va urmări dacă vine factura corectată. Dacă furnizorul nu răspunde, îți va pregăti un nou mesaj."),
-      h("div", { class: "btns" }, button("Simulează răspunsul furnizorului", true, () => setCase(i, { step: "fixed" }, `Factura corectată pentru ${i.id} a sosit. Verific-o.`)))],
+      h("p", {}, `Orixas va urmări dacă vine ${suspect ? "stornarea sau contractul" : "factura corectată"}. Dacă furnizorul nu răspunde, îți va pregăti un nou mesaj.`),
+      h("div", { class: "btns" }, button("Simulează răspunsul furnizorului", true, () => setCase(i, { step: "fixed" }, suspect ? `Factura ${i.id} a fost stornată. Verifică sumele.` : `Factura corectată pentru ${i.id} a sosit. Verific-o.`)))],
     (c.step === "fixed" || c.step === "closed") && [
       h("table", { class: "diff" },
         h("thead", {}, h("tr", {}, ["Sume în lei", "Înainte", "Corectat"].map((t, n) => h("th", { scope: "col", class: n && "right" }, t)))),
         h("tbody", {}, row("Fără TVA", money(i.net), money(now.net)), row(`TVA ${now.rate}%`, money(i.vat), money(now.vat)), row("Total", money(i.total), money(now.total)))),
       c.step === "fixed"
-        ? h("div", { class: "btns" }, button("Aprobă factura corectată", true, () => setCase(i, { step: "closed" }, `Rezolvat: factura corectată pentru ${i.id} a fost aprobată.`)))
-        : h("p", { class: "ok" }, i.contract ? `Rezolvat. Plătești cu ${money(overpaid(i))} lei mai puțin.` : `Rezolvat. Poți deduce ${money(now.deductible)} lei.`)]);
+        ? h("div", { class: "btns" }, button(suspect ? "Aprobă stornarea" : "Aprobă factura corectată", true, () => setCase(i, { step: "closed" }, `Rezolvat: ${suspect ? "stornarea" : "factura corectată"} pentru ${i.id} a fost aprobată.`)))
+        : h("p", { class: "ok" }, suspect ? `Rezolvat. Nu plătești ${money(i.total)} lei.` : i.contract ? `Rezolvat. Plătești cu ${money(overpaid(i))} lei mai puțin.` : `Rezolvat. Poți deduce ${money(now.deductible)} lei.`)]);
 }
 
 function casesView() {
@@ -299,6 +306,50 @@ function casesView() {
     list.length ? list.map(caseCard)
       : h("p", { class: "lead" }, "Când respingi o factură greșită, aici apare mesajul către furnizor și rămâne până vine factura corectată."),
     undecided().length > 0 && h("div", {}, h("button", { type: "button", class: "btn ghost", onclick: () => update({ view: "facturi" }, { focus: true }) }, "Înapoi la facturi")));
+}
+
+/* --------------------------------------------------------------- rezumat */
+
+function summary() {
+  const { name, invoices } = firm();
+  const r = results(invoices, state.decisions, state.cases);
+  const open = openCases().map((i) => `${i.partner}, factura ${i.id}: ${STEPS[state.cases[i.key].step].toLowerCase()}`);
+  const questions = [...new Set(undecided().flatMap((i) => i.facts).filter((f) => !f.option).map((f) => QUESTIONS[f.ask].text))];
+  return {
+    name, open, questions,
+    sums: [
+      ["Bani opriți de la plată", r.stopped, r.waiting > 0 ? `Din ei, ${money(r.waiting)} lei așteaptă furnizorul.` : "Facturi duble, necerute sau peste contract."],
+      ["TVA deductibil în plus", r.gained, "După răspunsurile tale și facturile corectate."],
+      ["TVA care ar fi fost dedus greșit", r.avoided, "Corecturi pe care le-ai aprobat."]
+    ]
+  };
+}
+
+function summaryView() {
+  const { name, open, questions, sums } = summary();
+  const list = (title, items, none) => h("section", {}, h("h3", {}, title), items.length ? h("ul", {}, items.map((t) => h("li", {}, t))) : h("p", {}, none));
+  return h("div", { class: "page" },
+    h("h2", { tabindex: "-1", "data-focus": true }, "Rezumat, decembrie 2026"),
+    h("p", { class: "lead" }, "Ce a ieșit din deciziile tale pentru " + name + "."),
+    h("dl", { class: "gains" }, sums.map(([label, value, note]) => h("div", {}, h("dt", {}, label), h("dd", {}, h("strong", {}, money(value) + " lei"), h("span", {}, note))))),
+    h("div", { class: "open-items" },
+      list("Așteaptă furnizorul", open, "Nimic de urmărit acum."),
+      list("Așteaptă răspunsul tău", questions, "Nicio întrebare deschisă.")),
+    h("div", { class: "btns" }, h("button", { type: "button", class: "btn", onclick: downloadSummary }, "Descarcă rezumatul pentru contabil"),
+      undecided().length > 0 && h("button", { type: "button", class: "btn ghost", onclick: () => update({ view: "facturi" }, { focus: true }) }, "Înapoi la facturi")));
+}
+
+function downloadSummary() {
+  const { name, open, questions, sums } = summary();
+  const section = (title, items) => ["", title, ...(items.length ? items.map((t) => "- " + t) : ["- nimic"])];
+  download([
+    "SIMULARE - date fictive", `${name}, decembrie 2026`, "",
+    ...sums.map(([label, value]) => `${label}: ${money(value)} lei`),
+    ...section("Așteaptă furnizorul", open), ...section("Așteaptă răspunsul tău", questions),
+    ...section("Decizii", firm().invoices.filter(decision).map((i) =>
+      `${i.id}, ${i.partner}: ${decision(i).action === "approved" ? (decision(i).override ? "aprobată fără corectură" : "aprobată") : "respinsă"}. ${i.rules.map((r) => `${ruleOf(r).title} (${ruleOf(r).law})`).join("; ") || "Fără observații"}`))
+  ].join("\r\n"), "text/plain", "orixas-demo-rezumat.txt");
+  $("status").textContent = "Rezumatul a fost descărcat.";
 }
 
 /* --------------------------------------------------------------- memorie */
@@ -367,6 +418,12 @@ function lawView() {
 
 /* ---------------------------------------------------------------- export */
 
+function download(text, type, name) {
+  const a = h("a", { href: URL.createObjectURL(new Blob(["\ufeff" + text], { type })), download: name });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 function exportCsv() {
   const approved = firm().invoices.filter((i) => decision(i)?.action === "approved");
   if (!approved.length) {
@@ -381,9 +438,7 @@ function exportCsv() {
       decision(i).override ? "Aprobată fără corectură" : i.rules.map((r) => ruleOf(r).law).join(", ")])
   ];
   const text = lines.map((l) => l.map((v) => `"${v.replaceAll('"', '""')}"`).join(";")).join("\r\n");
-  const a = h("a", { href: URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv" })), download: "orixas-demo.csv" });
-  a.click();
-  URL.revokeObjectURL(a.href);
+  download(text, "text/csv", "orixas-demo.csv");
   $("status").textContent = `Fișierul conține ${plural(approved.length, "factură aprobată", "facturi aprobate")}.`;
 }
 
@@ -409,7 +464,7 @@ function render() {
     ["Facturat peste contract", total(overpaid)]
   ].map(([label, value]) => h("div", {}, h("dt", {}, label), h("dd", {}, value))));
 
-  screen.replaceChildren({ facturi: invoicesView, urmariri: casesView, memorie: memoryView, istoric: historyView, lege: lawView }[state.view]());
+  screen.replaceChildren({ facturi: invoicesView, urmariri: casesView, rezumat: summaryView, memorie: memoryView, istoric: historyView, lege: lawView }[state.view]());
 }
 
 $("firma").addEventListener("change", (event) => update({ firm: Number(event.target.value), selected: null, filter: "todo" }));
