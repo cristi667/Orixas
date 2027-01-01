@@ -7,3 +7,7 @@ Reel-uri 1080×1920 făcute cu Remotion. Vocea gratuită este Piper `ro_RO-mihai
 3. `npm install && npm run render` face `out/motorina.mp4`.
 
 `src/sablon.tsx` are piesele comune: culori, subtitrări, pixul roșu, sigla.
+
+## Reels fără voce
+
+`src/Reels.tsx` are trei clipuri (`Factura`, `Tva`, `Orixas`), tăiate pe ritm la 120 BPM. `python muzica.py` face fundalul sonor, sintetizat de noi, fără drepturi de la terți. `sh randare.sh` scrie clipurile finale în `out/gata-*.mp4`.
