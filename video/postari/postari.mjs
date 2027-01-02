@@ -19,6 +19,21 @@ const end = (h, p, small = "În pregătire. Rezervarea e gratuită, fără card.
 const fixed = (old, now) => `${strike(old)}<em>${now}</em>`;
 
 const sets = {
+  "urmarire": [
+    ["red", `<h1 class="xl">Ai găsit greșeala. Cine o urmărește?</h1>${bill("Curățenie Demo SRL", row("Mesaj trimis", "5 ianuarie") + row("Răspuns", circle("niciunul")), "left:80px;top:850px;rotate:-3deg").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
+    ["desk", `<h1>De obicei, tot tu</h1>${steps([["Scrii furnizorului", "Cauți factura, suma și contractul, apoi explici ce e greșit."], ["Aștepți", "Între timp vin alte facturi."], ["Revii, dacă îți amintești", "Dacă nu, rămâne plătită așa cum a venit."]])}`],
+    ["copy", `<h1>Cât poate costa o greșeală uitată</h1>${bill("Curățenie Demo SRL", row("Preț pe oră, 36 de ore", fixed("60,00", "50,00")) + row("Facturat, cu TVA", "2.613,60") + row("După contract", "2.178,00") + row("În plus", "<em>435,60</em>", "sum"), "left:80px;top:500px")}`],
+    ["desk", `<h1>Ce va face Orixas</h1>${steps([["Îți va pregăti mesajul", "Cu factura, suma și prețul din contract."], ["Va aștepta aprobarea ta", "Nimic nu pleacă fără tine."], ["Va ține factura pe listă", "Până vine cea corectă de la furnizor."]])}`],
+    ["red", `<h1 class="xl">Vezi pe loc ce a rămas deschis</h1>${bill("De urmărit", row("Curățenie Demo", "<u>Fără răspuns</u>") + row("Lemn Demo", "<u>Mesaj de aprobat</u>") + row("Furnizor Demo", "Corectată"), "left:80px;top:760px").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
+    end("Încearcă demo-ul, pe facturi fictive", "Alege o factură greșită și urmărește-o până la capăt.", "Produs în pregătire. Demo gratuit, fără cont."),
+  ],
+  "testeaza": [
+    ["red", `<h1 class="xl">Căutăm firme și contabili care să testeze Orixas</h1><p class="lead">Pe facturile lor, înainte de lansare.</p>`],
+    ["desk", `<h1>Ce construim</h1><p class="lead">Un asistent care va lua facturile din SPV și le va verifica pe toate. Îți va arăta:</p><dl style="margin-top:50px"><dt>Greșeala</dt><dd>TVA, total, factură dublă, preț</dd><dt>Suma</dt><dd>Câți lei sunt în joc</dd><dt>Regula</dt><dd>Articolul de lege sau contractul</dd></dl>`],
+    ["copy", `<h1>De ce avem nevoie de tine</h1>${steps([["Ne arăți ce ratăm", "Exemplele fictive nu acoperă tot ce vine în SPV."], ["Ne spui ce te încurcă", "Ce nu înțelegi tu, schimbăm noi."], ["Alegi ce urmează", "Construim întâi ce îți ia cel mai mult timp."]])}`],
+    ["desk", `<h1>Cum te înscrii</h1>${steps([["Intră pe orixas.app/rezerva", "Alegi planul. Nu plătești nimic acum."], ["Bifează că vrei să testezi", "„Vreau să testez Orixas pe facturile mele.”"], ["Confirmă din email", "Îți scriem când putem face primele teste."]])}`],
+    end("Ce factură ți-a dat cel mai mult de furcă?", "Scrie-ne în comentarii, fără date personale.", "Produs în pregătire. Înscriere gratuită, fără card."),
+  ],
   "orixas": [
     ["red", `<h1 class="xl">136 de lei TVA. Recuperezi doar 73.</h1>${bill("Benzinăria Demo SRL", row("TVA pe factură", strike("136,50")) + row("TVA dedus", "<em>73,50</em>", "sum"), "left:80px;top:830px;rotate:-3deg")}`],
     ["desk", `<h1>Pe factură nu scrie asta nicăieri</h1>${bill("Benzinăria Demo SRL", row("Motorină, mașină folosită și personal", fixed("84,00", "42,00")) + row("Vin pentru protocol", fixed("21,00", "0,00")) + row("Hârtie A4", "31,50") + row("TVA dedus", fixed("136,50", "73,50"), "sum"), "left:80px;top:440px")}`],
@@ -26,7 +41,7 @@ const sets = {
     ["desk", `<h1>La fiecare corectură fiscală îți va arăta</h1><dl><dt>Greșeala</dt><dd>Mașina e folosită și personal</dd><dt>Suma</dt><dd>Deduci 42 de lei, nu 84</dd><dt>Legea</dt><dd>Art. 298 alin. (1), Codul fiscal</dd></dl>`],
     ["red", `<h1 class="xl">Tu aprobi sau respingi</h1><p class="lead">Nimic nu pleacă fără tine. Iar contabilul va primi facturile cu problemele deja marcate.</p><div class="btns"><span>Aprob</span><span>Resping</span></div>`],
     ["desk", `<h1>Alegi planul potrivit</h1><dl style="margin-top:60px"><dt>Firmă</dt><dd>O firmă, până la 300 de facturi</dd><dt>Contabil</dt><dd>Până la 10 firme</dd><dt>Cabinet</dt><dd>Până la 30 de firme, cu echipă</dd><dt>Control</dt><dd>O firmă cu sute de facturi</dd></dl>`],
-    end("Rezervă gratuit unul dintre cele 20 de locuri", "Încearcă întâi demo-ul, pe facturi fictive, și vezi dacă ai fi corectat la fel.", "Produs în pregătire. Rezervi fără card și fără obligații."),
+    end("Rezervă gratuit, înainte de lansare", "Încearcă întâi demo-ul, pe facturi fictive, și vezi dacă ai fi corectat la fel.", "Produs în pregătire. Rezervi fără card și fără obligații."),
   ],
   "factura-4-lei": [
     ["red", `<h1 class="xl">Factură respinsă pentru 4 lei</h1>${bill("Atelier Demo SRL", row("Valoare fără TVA", "2.400,00") + row("TVA 21%", "504,00") + row("Total", circle("2.900,00"), "sum"), "left:80px;top:745px;rotate:-3deg")}`],

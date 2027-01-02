@@ -1,4 +1,4 @@
-/* Trei Reels fără voce, tăiate pe ritm: o bătaie = 15 cadre. Textul stă în zona sigură: 230 px sus, 420 px jos, 120 px în dreapta. */
+/* Reels fără voce, tăiate pe ritm: o bătaie = 15 cadre. Textul stă în zona sigură: 230 px sus, 420 px jos, 120 px în dreapta. */
 import { Audio } from "@remotion/media";
 import type { CSSProperties, FC, ReactNode } from "react";
 import { AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
@@ -186,11 +186,22 @@ export const Orixas = () => (
     { bg: C.desk, beats: 9, hits: [["pix", 30], ["pix", 60], ["bum", 90]], el: <><Title color={C.ink} size={138}>Pe factură nu scrie nicăieri</Title><Bill name="Benzinăria Demo SRL" top={620}><Row label="Motorină, și personal" at={8}><Fix old="84,00" now="42,00" at={30} /></Row><Row label="Vin, protocol" at={14}><Fix old="21,00" now="0,00" at={60} /></Row><Row label="Hârtie A4" at={20}>31,50</Row><Row label="TVA dedus" at={26} sum><Fix old="136,50" now="73,50" at={84} /></Row></Bill></> },
     { bg: C.copy, beats: 8, hits: [["pix", 30], ["pix", 45], ["pix", 60]], el: <><Title color={C.ink} size={138}>Orixas va lua singur facturile din SPV</Title><Bill name="Facturi primite" note="Exemplu fictiv" top={800}><Row label="Benzinăria Demo" at={8}>{mark(30, "42 lei TVA")}</Row><Row label="Furnizor Demo" at={14}>{mark(45, "TVA 19%")}</Row><Row label="Papetăria Demo" at={20}><Slam at={60}>În regulă</Slam></Row></Bill></> },
     { bg: C.red, beats: 7, hits: [["bum", 45]], el: <><Title size={190}>Greșeala, suma și legea</Title><Lead top={850}>Art. 298, Codul fiscal: la mașina folosită și personal deduci 50%.</Lead><Tap /></> },
-    { bg: C.ink, beats: 10, hits: [["bum", 14]], el: <End title="20 de locuri Founder. Rezervi gratuit.">Produs în pregătire. Fără card.<br />Plătești abia după lansare,<br />doar dacă activezi abonamentul.</End> },
+    { bg: C.ink, beats: 10, hits: [["bum", 14]], el: <End title="Rezervi gratuit, înainte de lansare">Produs în pregătire. Fără card.<br />Plătești abia după lansare,<br />doar dacă activezi abonamentul.</End> },
+  ]} />
+);
+
+export const Contract = () => (
+  <Reel music="ritm-orixas" scenes={[
+    { bg: C.red, beats: 6, hits: [["pix", 22]], el: <><Title size={178} now>Contractul spune 50. Factura spune 60.</Title><Bill name="Curățenie Demo SRL" note="Factură fictivă, lei pe oră" top={990} tilt={-3} now><Row label="Preț pe factură"><Ring at={22}>60,00</Ring></Row><Row label="Preț în contract">50,00</Row></Bill></> },
+    { bg: C.desk, beats: 9, hits: [["bum", 60], ["pix", 68]], el: <><Title color={C.ink} size={138}>La 36 de ore, atât plătești în plus</Title><Bill name="Curățenie Demo SRL" note="Exemplu fictiv, lei cu TVA 21%" top={740}><Row label="Facturat" at={10}>2.613,60</Row><Row label="După contract" at={24}>2.178,00</Row><Row label="În plus" at={40} sum><Slam at={60} style={{ ...big, color: C.red, fontSize: 130 }}>435,60</Slam></Row></Bill></> },
+    { bg: C.copy, beats: 8, hits: [["pix", 30], ["pix", 45], ["pix", 60]], el: <><Title color={C.ink} size={138}>Orixas va compara factura cu contractul tău</Title><Bill name="Facturi primite" note="Exemplu fictiv" top={800}><Row label="Curățenie Demo" at={8}>{mark(30, "+435,60 lei")}</Row><Row label="Lemn Demo" at={14}>{mark(45, "Peste contract")}</Row><Row label="Papetăria Demo" at={20}><Slam at={60}>În regulă</Slam></Row></Bill></> },
+    { bg: C.red, beats: 7, hits: [["bum", 45]], el: <><Title size={170}>Mesajul către furnizor va fi deja scris</Title><Lead top={930}>Tu îl aprobi. Factura rămâne pe listă până vine cea corectă.</Lead><Tap /></> },
+    { bg: C.ink, beats: 10, hits: [["bum", 14]], el: <End title="Rezervi gratuit, înainte de lansare">Produs în pregătire. Fără card.<br />Plătești abia după lansare,<br />doar dacă activezi abonamentul.</End> },
   ]} />
 );
 
 export const REELS = [
+  { id: "Contract", component: Contract, beats: 40 },
   { id: "Factura", component: Factura, beats: 36 },
   { id: "Tva", component: Tva, beats: 38 },
   { id: "Orixas", component: Orixas, beats: 40 },
