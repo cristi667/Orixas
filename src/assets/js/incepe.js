@@ -226,7 +226,7 @@ function planView() {
       h("div", {},
         h("p", { class: "plan-price" }, priceLabel(id), h("span", {}, "pe lună, abia după lansare")),
         over && h("p", {}, "Prețul acoperă 30 de firme. Pentru câte ai tu îl stabilim împreună, înainte de orice plată."),
-        h("p", {}, `Rezervi înainte de lansare și ai prima lună gratuită. Primii ${FOUNDER.subscribers} de abonați plătesc ${PLANS[id].from ? "de la " : ""}${euro(founderPrice(id))} pe lună, permanent.`),
+        h("p", {}, `Rezervi înainte de lansare și ai prima lună gratuită. Primii ${FOUNDER.subscribers} de abonați plătesc cu ${FOUNDER.percent}% mai puțin, permanent: la prețul de acum, ${PLANS[id].from ? "de la " : ""}${euro(founderPrice(id))} pe lună.`),
         h("div", { class: "btns" }, h("a", { class: "btn", href: "/rezerva?" + reserve }, "Rezervă gratuit"), h("a", { class: "btn ghost", href: "/pret" }, "Compară planurile")),
         h("p", {}, "Fără card. Nu vrei să lași CUI-ul? ", h("a", { href: "/anunt" }, "Lasă doar emailul"), ".")),
       h("ul", { class: "plain lead" }, INCLUDES[id].map((t) => h("li", {}, t)))),
