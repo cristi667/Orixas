@@ -200,7 +200,18 @@ export const Contract = () => (
   ]} />
 );
 
+export const Urmarire = () => (
+  <Reel music="ritm-factura" scenes={[
+    { bg: C.red, beats: 6, hits: [["pix", 22]], el: <><Title size={172} now>Ai găsit greșeala. Cine o urmărește?</Title><Bill name="Curățenie Demo SRL" note="Exemplu fictiv" top={990} tilt={-3} now><Row label="Mesaj trimis">5 ianuarie</Row><Row label="Răspuns"><Ring at={22}>niciunul</Ring></Row></Bill></> },
+    { bg: C.desk, beats: 9, hits: [["bum", 15], ["bum", 45], ["bum", 75]], el: <><Title color={C.ink} size={138}>Scrii. Aștepți. Uiți.</Title><Bill name="Curățenie Demo SRL" note="Factură cu 435,60 lei în plus" top={620}><Row label="5 ianuarie" at={15}>Ai scris</Row><Row label="12 ianuarie" at={45}>Fără răspuns</Row><Row label="30 ianuarie" at={75} sum><Slam at={75} style={{ color: C.red }}>Ai plătit-o</Slam></Row></Bill></> },
+    { bg: C.copy, beats: 8, hits: [["pix", 30], ["pix", 45], ["pix", 60]], el: <><Title color={C.ink} size={138}>Orixas o va ține pe listă până se rezolvă</Title><Bill name="De urmărit" note="Exemplu fictiv" top={800}><Row label="Curățenie Demo" at={8}>{mark(30, "Fără răspuns")}</Row><Row label="Lemn Demo" at={14}>{mark(45, "De aprobat")}</Row><Row label="Furnizor Demo" at={20}><Slam at={60}>Corectată</Slam></Row></Bill></> },
+    { bg: C.red, beats: 6, hits: [["bum", 45]], el: <><Title size={170}>Mesajul va fi deja scris</Title><Lead top={800}>Nimic nu pleacă fără tine.</Lead><Tap /></> },
+    { bg: C.ink, beats: 7, hits: [["bum", 14]], el: <End title="Încearcă demo-ul, pe facturi fictive">Produs în pregătire.<br />Demo gratuit, fără cont.</End> },
+  ]} />
+);
+
 export const REELS = [
+  { id: "Urmarire", component: Urmarire, beats: 36 },
   { id: "Contract", component: Contract, beats: 40 },
   { id: "Factura", component: Factura, beats: 36 },
   { id: "Tva", component: Tva, beats: 38 },

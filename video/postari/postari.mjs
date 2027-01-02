@@ -20,11 +20,11 @@ const fixed = (old, now) => `${strike(old)}<em>${now}</em>`;
 
 const sets = {
   "urmarire": [
-    ["red", `<h1 class="xl">Ai găsit greșeala. Cine o urmărește?</h1>${bill("Curățenie Demo SRL", row("Mesaj trimis", "5 ianuarie") + row("Răspuns", circle("niciunul")), "left:80px;top:850px;rotate:-3deg").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
+    ["red", `<h1 class="xl">Ai găsit greșeala. Cine o urmărește?</h1>${bill("Curățenie Demo SRL", row("Mesaj trimis", "5 ianuarie") + row("Răspuns", circle("niciunul")), "left:80px;top:790px;rotate:-3deg").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
     ["desk", `<h1>De obicei, tot tu</h1>${steps([["Scrii furnizorului", "Cauți factura, suma și contractul, apoi explici ce e greșit."], ["Aștepți", "Între timp vin alte facturi."], ["Revii, dacă îți amintești", "Dacă nu, rămâne plătită așa cum a venit."]])}`],
     ["copy", `<h1>Cât poate costa o greșeală uitată</h1>${bill("Curățenie Demo SRL", row("Preț pe oră, 36 de ore", fixed("60,00", "50,00")) + row("Facturat, cu TVA", "2.613,60") + row("După contract", "2.178,00") + row("În plus", "<em>435,60</em>", "sum"), "left:80px;top:500px")}`],
     ["desk", `<h1>Ce va face Orixas</h1>${steps([["Îți va pregăti mesajul", "Cu factura, suma și prețul din contract."], ["Va aștepta aprobarea ta", "Nimic nu pleacă fără tine."], ["Va ține factura pe listă", "Până vine cea corectă de la furnizor."]])}`],
-    ["red", `<h1 class="xl">Vezi pe loc ce a rămas deschis</h1>${bill("De urmărit", row("Curățenie Demo", "<u>Fără răspuns</u>") + row("Lemn Demo", "<u>Mesaj de aprobat</u>") + row("Furnizor Demo", "Corectată"), "left:80px;top:760px").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
+    ["red", `<h1 class="xl">Vei vedea ce a rămas deschis</h1>${bill("De urmărit", row("Curățenie Demo", "<u>Fără răspuns</u>") + row("Lemn Demo", "<u>Mesaj de aprobat</u>") + row("Furnizor Demo", "Corectată"), "left:80px;top:700px").replace("Factură fictivă, sume în lei", "Exemplu fictiv")}`],
     end("Încearcă demo-ul, pe facturi fictive", "Alege o factură greșită și urmărește-o până la capăt.", "Produs în pregătire. Demo gratuit, fără cont."),
   ],
   "testeaza": [

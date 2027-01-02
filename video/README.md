@@ -10,4 +10,4 @@ Reel-uri 1080×1920 făcute cu Remotion. Vocea gratuită este Piper `ro_RO-mihai
 
 ## Reels fără voce
 
-`src/Reels.tsx` are patru clipuri (`Factura`, `Tva`, `Orixas`, `Contract`), tăiate pe ritm la 120 BPM. `python muzica.py` face fundalul sonor, sintetizat de noi, fără drepturi de la terți. `sh randare.sh` scrie clipurile finale în `out/gata-*.mp4`.
+`src/Reels.tsx` are cinci clipuri (`Factura`, `Tva`, `Orixas`, `Contract`, `Urmarire`), tăiate pe ritm la 120 BPM. `python muzica.py` face fundalul sonor, sintetizat de noi, fără drepturi de la terți. `sh randare.sh` scrie clipurile finale în `out/gata-*.mp4`.
