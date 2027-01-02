@@ -16,7 +16,7 @@ button.addEventListener("click", async () => {
   if (result.ok) {
     button.hidden = true;
     document.getElementById("titlu").textContent = "Rezervarea este anulată";
-    detail.textContent = "Ți-am șters datele. Poți rezerva din nou oricând mai sunt locuri libere.";
+    detail.textContent = "Ți-am șters datele. Poți rezerva din nou oricând, până la lansare.";
   } else {
     button.disabled = false;
     button.textContent = "Anulează rezervarea";

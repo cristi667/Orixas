@@ -10,6 +10,9 @@ export const PLANS = {
   control: { name: "Control", price: 299, from: true, firms: 1, invoices: null }
 };
 
+/* Primii abonați care plătesc primesc reducerea cât timp rămân abonați. */
+export const FOUNDER = { subscribers: 20, percent: 20 };
+
 /**
  * Planul potrivit pentru câte firme și facturi are omul. `team` = cabinet cu mai mulți utilizatori.
  * `over` = depășește cel mai mare plan pentru contabili, deci prețul se discută.
@@ -21,8 +24,9 @@ export function planFor({ firms = 1, invoices = 1, accountant = firms > 1, team 
   return { id: "cabinet", over: !fits("cabinet") };
 }
 
-export const euro = (n) => n.toLocaleString("ro-RO", { maximumFractionDigits: 2, useGrouping: "always" }) + " EUR";
+export const euro = (n) => n.toLocaleString("ro-RO", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2, useGrouping: "always" }) + " EUR";
 export const priceLabel = (id) => (PLANS[id].from ? "de la " : "") + euro(PLANS[id].price);
+export const founderPrice = (id) => Math.round(PLANS[id].price * (100 - FOUNDER.percent)) / 100;
 export const validCount = (n) => Number.isInteger(n) && n >= 1 && n <= 5000;
 
 /** Cât costă azi verificarea și câte ore ar trebui să economisească Orixas ca să-și acopere prețul. */

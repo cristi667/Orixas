@@ -177,13 +177,6 @@ th:last-child, td:last-child { padding-right: 0; }
 .door p { max-width: 38ch; }
 .doors :focus-visible, .door:focus-visible { outline-offset: -8px; outline-color: var(--red); }
 
-/* Locurile, ca într-un formular tipizat */
-.seats { display: grid; grid-template-columns: repeat(10, 1fr); max-width: 40rem; list-style: none; padding: 0; border: 2px solid currentColor; }
-.seats li { aspect-ratio: 1; display: grid; place-items: center; outline: 1px solid currentColor; font-weight: 600; font-size: clamp(.8rem, 1.5vw, 1.1rem); }
-.seats .taken { color: transparent; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--red) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)); outline-color: var(--ink); }
-.red .seats .taken { background: linear-gradient(to top right, transparent calc(50% - 2px), #fff calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)); outline-color: #fff; }
-.price { font-size: clamp(4.5rem, 13vw, 11rem); font-weight: 800; font-stretch: 72%; line-height: .85; letter-spacing: -.02em; }
-.price small { display: block; font-size: .2em; font-stretch: 90%; font-weight: 600; letter-spacing: 0; line-height: 1.3; margin-top: .6em; }
 .plain { list-style: none; padding: 0; }
 .plain li { padding-block: .8rem; border-top: 1px solid var(--rule); }
 .plain li:first-child { border-top: 0; }
@@ -193,11 +186,11 @@ th:last-child, td:last-child { padding-right: 0; }
 .plans { margin-top: 2.5rem; }
 .plans th[scope=row] { font-size: 1.75rem; font-weight: 800; font-stretch: 78%; line-height: 1.1; }
 .plan-sum { font-size: 1.75rem; font-weight: 800; font-stretch: 78%; line-height: 1.1; color: var(--red-deep); white-space: nowrap; }
+.plan-sum small { display: block; margin-top: .3rem; font-size: .9375rem; font-weight: 500; font-stretch: 100%; color: var(--ink); }
 .plans thead td { border-top: 0; border-bottom: 2px solid #eab4b6; }
 .plans a { font-weight: 650; }
 .choices.plans-pick { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .plans-pick small { display: block; font-size: .9375rem; font-weight: 400; }
-.seats-line { margin-top: 1.25rem; }
 
 .worth { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: end; }
 .worth-total { display: block; font-size: clamp(3rem, 6vw, 5rem); color: var(--red); margin-block: .5rem .75rem; }
@@ -297,7 +290,6 @@ th:last-child, td:last-child { padding-right: 0; }
 .reserve h1 { font-size: clamp(3rem, 7vw, 6rem); }
 .result { min-height: 60vh; display: grid; align-content: center; justify-items: start; gap: 1.5rem; padding-block: var(--space); }
 .result h1 { font-size: clamp(2.75rem, 7vw, 6rem); max-width: 14ch; }
-.seat-no { font-size: clamp(7rem, 20vw, 15rem); font-weight: 800; font-stretch: 72%; line-height: .8; }
 
 /* Administrare */
 .search { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1.5rem; }

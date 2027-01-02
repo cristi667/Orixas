@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCui } from "../src/assets/js/cui.js";
 import { readFileSync } from "node:fs";
-import { PLANS, planFor, timeCost } from "../src/assets/js/pricing.js";
+import { PLANS, founderPrice, planFor, timeCost } from "../src/assets/js/pricing.js";
 import { ANSWERS, MODULES } from "../src/assets/js/raspunsuri.js";
 import { FIRMS, QUESTIONS, assess, corrected, overpaid, requestText, results, ruleOf, startCheck } from "../src/assets/js/demo-data.js";
 
@@ -43,11 +43,11 @@ test("preț: planul se alege după firme, facturi și echipă", () => {
 });
 
 test("preț: paginile arată aceleași sume ca pricing.js", () => {
-  const sums = new Set(Object.values(PLANS).map((p) => String(p.price)));
+  const sums = new Set(Object.keys(PLANS).flatMap((id) => [String(PLANS[id].price), founderPrice(id).toFixed(2).replace(".", ",")]));
   for (const page of ["pret", "termeni", "rezerva", "index", "contabili", "antreprenori"]) {
     const html = readFileSync(`src/pages/${page}.html`, "utf8");
-    for (const [, n] of html.matchAll(/(\d[\d.]*) EUR/g)) assert.ok(sums.has(n), `${page}: ${n} EUR`);
-    if (["pret", "termeni", "rezerva"].includes(page)) for (const n of sums) assert.ok(html.includes(n + " EUR"), `${page}: lipsește ${n}`);
+    for (const [, n] of html.matchAll(/(\d[\d.,]*) EUR/g)) assert.ok(sums.has(n), `${page}: ${n} EUR`);
+    if (["pret", "termeni", "rezerva"].includes(page)) for (const n of page === "pret" ? sums : Object.values(PLANS).map((p) => p.price)) assert.ok(html.includes(n + " EUR"), `${page}: lipsește ${n}`);
   }
 });
 

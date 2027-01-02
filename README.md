@@ -1,6 +1,6 @@
 # Orixas
 
-Site static generat din `src/`, plus un Cloudflare Worker cu D1 pentru rezervările Founder.
+Site static generat din `src/`, plus un Cloudflare Worker cu D1 pentru rezervări.
 
 - `src/pages/`: paginile. Antetul și subsolul comun sunt în `scripts/build-public.mjs`.
 - `src/assets/js/demo-data.js`: facturile fictive și regulile fiscale din demo.
@@ -42,3 +42,8 @@ Secrete, puse cu `npx wrangler secret put NUME`:
 
 - `src/assets/js/pricing.js`: planurile, prețurile și alegerea planului. Textele din pagini se schimbă manual; testele verifică dacă prețurile coincid.
 - `/incepe`: `raspunsuri.js` (întrebările și modulele votate) și `incepe.js` (pagina). Răspunsurile ajung la server doar ca totaluri zilnice, prin `/api/count`, și se văd în `/admin`.
+
+## Oferta și ambasadorii
+
+- Rezervările nu au limită. Cine rezervă înainte de lansare are prima lună gratuită, iar primii 20 de clienți care plătesc au 20% reducere permanentă (`FOUNDER` din `pricing.js`).
+- Un ambasador se adaugă din `/admin`, secțiunea „Ambasadori”. Linkul lui este `/r/cod`: numără deschiderea și duce la `/incepe?de=cod`. `site.js` păstrează codul în adresă, fără cookie, iar formularul îl completează în „Cod de recomandare”.

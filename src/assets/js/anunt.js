@@ -1,5 +1,6 @@
 /* Formularul „Anunță-mă la lansare”. Pe /anunt#token confirmă adresa și permite ștergerea ei. */
 import { post } from "./api.js";
+import { referral } from "./site.js";
 
 const form = document.querySelector("[data-anunt]");
 const sent = document.querySelector("[data-anunt-trimis]");
@@ -22,7 +23,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
   submit.disabled = true;
-  const result = await post("/api/launch-list", { email });
+  const result = await post("/api/launch-list", { email, ref: referral });
   submit.disabled = false;
   if (!result.ok) return showError(result.message);
   form.hidden = true;

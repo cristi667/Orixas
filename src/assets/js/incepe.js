@@ -1,6 +1,6 @@
 /* Onboarding: trei întrebări, primul rezultat, planul potrivit, votul pentru următorul modul. */
 import { FIRMS, QUESTIONS, assess, money, requestText, ruleOf, startCheck } from "./demo-data.js";
-import { PLANS, planFor, priceLabel } from "./pricing.js";
+import { FOUNDER, euro, founderPrice, PLANS, planFor, priceLabel } from "./pricing.js";
 import { FIRMS_COUNT, INVOICES, MODULES, PAINS, ROLES } from "./raspunsuri.js";
 
 const screen = document.getElementById("pas");
@@ -226,8 +226,8 @@ function planView() {
       h("div", {},
         h("p", { class: "plan-price" }, priceLabel(id), h("span", {}, "pe lună, abia după lansare")),
         over && h("p", {}, "Prețul acoperă 30 de firme. Pentru câte ai tu îl stabilim împreună, înainte de orice plată."),
-        h("p", {}, "La primele 20 de locuri, prețul planului ales nu crește cât timp Orixas este oferit pe piață."),
-        h("div", { class: "btns" }, h("a", { class: "btn", href: "/rezerva?" + reserve }, "Rezervă gratuit un loc"), h("a", { class: "btn ghost", href: "/pret" }, "Compară planurile")),
+        h("p", {}, `Rezervi înainte de lansare și ai prima lună gratuită. Primii ${FOUNDER.subscribers} de abonați plătesc ${PLANS[id].from ? "de la " : ""}${euro(founderPrice(id))} pe lună, permanent.`),
+        h("div", { class: "btns" }, h("a", { class: "btn", href: "/rezerva?" + reserve }, "Rezervă gratuit"), h("a", { class: "btn ghost", href: "/pret" }, "Compară planurile")),
         h("p", {}, "Fără card. Nu vrei să lași CUI-ul? ", h("a", { href: "/anunt" }, "Lasă doar emailul"), ".")),
       h("ul", { class: "plain lead" }, INCLUDES[id].map((t) => h("li", {}, t)))),
     voteView(),

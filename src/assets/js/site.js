@@ -1,4 +1,4 @@
-/* Meniul pe mobil și contorul de locuri Founder. */
+/* Meniul pe mobil, codul de recomandare și numărarea paginilor. */
 const button = document.querySelector(".menu-btn");
 const nav = document.getElementById("meniu");
 
@@ -14,25 +14,17 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-/* Locurile: pagina arată implicit „20 de locuri”; numărul real apare doar dacă serverul răspunde. */
-export function showSeats(state) {
-  for (const el of document.querySelectorAll("[data-seats]")) {
-    [...el.children].forEach((box, i) => box.classList.toggle("taken", i < state.taken));
-  }
-  for (const el of document.querySelectorAll("[data-seats-text]")) {
-    el.textContent = state.soldOut
-      ? "Toate cele 20 de locuri sunt ocupate. Te poți înscrie pe lista de așteptare."
-      : state.remaining === 1
-        ? "A mai rămas un singur loc din 20."
-        : `${state.remaining} din ${state.total} locuri sunt libere.`;
-  }
-}
-
-if (document.querySelector("[data-seats], [data-seats-text]")) {
-  fetch("/api/founder")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((state) => state && showSeats(state))
-    .catch(() => {});
+/* Codul ambasadorului (?de=cod) trece din pagină în pagină prin adresă, ca să nu salvăm nimic în browser. */
+export const referral = new URLSearchParams(location.search).get("de") ?? "";
+if (referral) {
+  const carry = (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.origin !== location.origin || link.getAttribute("href").startsWith("#")) return;
+    const url = new URL(link.href);
+    url.searchParams.set("de", referral);
+    link.href = url.href;
+  };
+  for (const type of ["click", "auxclick", "contextmenu"]) document.addEventListener(type, carry, true);
 }
 
 /* Numără deschiderea paginii: doar adresa ei, fără cookie și fără identificator. */

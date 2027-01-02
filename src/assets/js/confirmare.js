@@ -1,5 +1,4 @@
 import { post } from "./api.js";
-import { showSeats } from "./site.js";
 
 const title = document.getElementById("titlu");
 const detail = document.getElementById("detaliu");
@@ -18,12 +17,10 @@ const result = token
 if (!result.ok) {
   show("Rezervarea nu este confirmată", result.message, "eroare");
 } else {
-  showSeats(result.founder);
   document.getElementById("anuleaza").href = "/anulare#" + token;
-  if (result.status === "confirmed") {
-    document.getElementById("numar").textContent = result.seatNumber;
-    show("Locul tău este rezervat", `Locul Founder este pe numele firmei cu CUI ${result.cui}. Nu ai nimic de plătit acum. Îți scriem înainte de lansare.`, "loc");
-  } else {
-    show("Ești pe lista de așteptare", "Toate cele 20 de locuri sunt ocupate. Îți scriem dacă se eliberează unul.", "asteptare");
-  }
+  show(
+    "Rezervarea este confirmată",
+    `Este pe numele firmei cu CUI ${result.cui}. Ai prima lună gratuită și nimic de plătit acum. Îți scriem înainte de lansare${result.wantsTest ? " și când începem testele" : ""}.`,
+    "gata"
+  );
 }

@@ -2,19 +2,20 @@
  * Orixas backend (Cloudflare Worker + D1).
  *
  * Public:
- *   GET  /api/founder                 -> câte locuri Founder sunt ocupate
  *   POST /api/reservations            -> salvează cererea și trimite linkul de confirmare
- *   POST /api/reservations/confirm    -> { token } ocupă locul (sau trece pe lista de așteptare)
+ *   POST /api/reservations/confirm    -> { token } confirmă rezervarea
  *   POST /api/reservations/cancel     -> { token } șterge rezervarea și datele ei
  *   POST /api/launch-list             -> { email } trimite linkul de confirmare pentru anunțul de lansare
  *   POST /api/launch-list/confirm     -> { token }
  *   POST /api/launch-list/remove      -> { token } șterge adresa
  *   POST /api/count                   -> { page } sau { answer } adună 1 la contorul zilei, fără date despre vizitator
+ *   GET  /r/<code>                    -> linkul unui ambasador: numără deschiderea și duce la /incepe?de=<code>
  *
  * Administrare (header `Authorization: Bearer <ADMIN_TOKEN>`):
  *   GET  /api/admin/reservations
- *   POST /api/admin/reservations/:id/seat     -> dă un loc liber cuiva de pe lista de așteptare
- *   POST /api/admin/reservations/:id/delete   -> șterge rezervarea și eliberează locul
+ *   POST /api/admin/reservations/:id/delete   -> șterge rezervarea
+ *   POST /api/admin/ambassadors               -> { name, code } creează linkul /r/<code>
+ *   POST /api/admin/ambassadors/:code/delete  -> șterge linkul, dacă nu are înscrieri
  *   POST /api/admin/indexnow                  -> anunță Bing și alte motoare că paginile s-au schimbat
  *   POST /api/admin/launch-list/:id/delete    -> scoate adresa de pe lista de lansare
  *
@@ -23,10 +24,9 @@
  */
 
 import { parseCui } from "../src/assets/js/cui.js";
-import { PLANS, priceLabel } from "../src/assets/js/pricing.js";
+import { FOUNDER, PLANS, priceLabel } from "../src/assets/js/pricing.js";
 import { ANSWERS } from "../src/assets/js/raspunsuri.js";
 
-const TOTAL_SEATS = 20;
 const TOKEN_HOURS = 48;
 const PENDING_RETENTION_DAYS = 7;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -35,13 +35,14 @@ const MAX_REQUESTS_PER_WINDOW = 8;
 const MAX_COUNTS_PER_WINDOW = 120;
 const STATS_DAYS = 30;
 const MAX_LOGIN_FAILURES = 12;
-const TERMS_VERSION = "2027-01-01-planuri";
+const TERMS_VERSION = "2027-01-02-reduceri";
 
 /* Paginile numărate separat; restul intră doar la „pagini”. */
 const COUNTED_PAGES = { "/demo": "demo", "/incepe": "incepe", "/rezerva": "formular" };
 
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/;
 const ID_RE = "([0-9a-f-]{36})";
+const CODE_RE = "[a-z0-9-]{2,30}";
 const ROLES = ["antreprenor", "contabil"];
 
 /* Adresele site-ului vechi. */
@@ -66,7 +67,6 @@ const SCHEMA = [
      firms_count INTEGER NOT NULL DEFAULT 1,
      marketing_consent INTEGER NOT NULL DEFAULT 0,
      status TEXT NOT NULL DEFAULT 'pending',
-     seat_number INTEGER,
      token_hash TEXT NOT NULL,
      token_expires_at TEXT NOT NULL,
      last_sent_at TEXT NOT NULL,
@@ -74,10 +74,11 @@ const SCHEMA = [
      created_at TEXT NOT NULL,
      confirmed_at TEXT,
      plan TEXT NOT NULL DEFAULT '',
-     phone TEXT NOT NULL DEFAULT ''
+     phone TEXT NOT NULL DEFAULT '',
+     ref TEXT NOT NULL DEFAULT '',
+     wants_test INTEGER NOT NULL DEFAULT 0
    )`,
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_email ON reservations (email)",
-  "CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_seat ON reservations (seat_number)",
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_token ON reservations (token_hash)",
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_cui
      ON reservations (cui) WHERE status IN ('confirmed', 'waitlist')`,
@@ -89,7 +90,13 @@ const SCHEMA = [
      token_expires_at TEXT NOT NULL,
      last_sent_at TEXT NOT NULL,
      created_at TEXT NOT NULL,
-     confirmed_at TEXT
+     confirmed_at TEXT,
+     ref TEXT NOT NULL DEFAULT ''
+   )`,
+  `CREATE TABLE IF NOT EXISTS ambassadors (
+     code TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     created_at TEXT NOT NULL
    )`,
   `CREATE TABLE IF NOT EXISTS daily_counts (
      day TEXT NOT NULL,
@@ -98,12 +105,6 @@ const SCHEMA = [
      PRIMARY KEY (day, event)
    )`
 ];
-
-/* Primul loc liber din 1..TOTAL_SEATS, sau NULL. */
-const FREE_SEAT = `(WITH RECURSIVE seq(n) AS (
-    SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < ${TOTAL_SEATS}
-  ) SELECT MIN(n) FROM seq
-    WHERE n NOT IN (SELECT seat_number FROM reservations WHERE seat_number IS NOT NULL))`;
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -183,14 +184,6 @@ function ensureSchema(env) {
   return schemaReady.get(env.DB);
 }
 
-async function founderState(env) {
-  const row = await env.DB.prepare(
-    "SELECT COUNT(*) AS taken FROM reservations WHERE seat_number IS NOT NULL"
-  ).first();
-  const taken = Math.min(TOTAL_SEATS, Number(row?.taken) || 0);
-  return { total: TOTAL_SEATS, taken, remaining: TOTAL_SEATS - taken, soldOut: taken >= TOTAL_SEATS };
-}
-
 /** Adună 1 la contorul zilei. O eroare aici nu trebuie să strice cererea vizitatorului. */
 async function count(env, ...events) {
   const day = new Date().toISOString().slice(0, 10);
@@ -201,6 +194,13 @@ async function count(env, ...events) {
   await env.DB.batch(events.map((event) => statement.bind(day, event))).catch((error) =>
     console.error("count failed", String(error?.message || error))
   );
+}
+
+/** Codul ambasadorului, dacă există; altfel text gol. */
+async function knownCode(env, value) {
+  const code = text(value).toLowerCase();
+  if (!new RegExp(`^${CODE_RE}$`).test(code)) return "";
+  return (await env.DB.prepare("SELECT code FROM ambassadors WHERE code = ?1").bind(code).first())?.code ?? "";
 }
 
 async function countPage(env, request) {
@@ -251,12 +251,12 @@ function sendConfirmRequest(env, site, row, token) {
   return sendEmail(
     env,
     row.email,
-    "Confirmă rezervarea locului Founder Orixas",
+    "Confirmă rezervarea Orixas",
     emailHtml(
       [
-        `Ai cerut un loc Founder Orixas pentru firma cu CUI ${row.cui}.`,
+        `Ai cerut o rezervare Orixas pentru firma cu CUI ${row.cui}.`,
         `Apasă butonul ca să confirmi. Linkul este valabil ${TOKEN_HOURS} de ore. Rezervarea este gratuită.`,
-        "Dacă nu ai făcut tu cererea, ignoră mesajul. Locul nu se ocupă, iar datele se șterg automat."
+        "Dacă nu ai făcut tu cererea, ignoră mesajul. Rezervarea nu se face, iar datele se șterg automat."
       ],
       { url: `${site}/confirmare#${token}`, label: "Confirmă rezervarea" }
     ),
@@ -265,20 +265,19 @@ function sendConfirmRequest(env, site, row, token) {
 }
 
 function sendStatus(env, site, row, token) {
-  const seat = row.status === "confirmed";
   return sendEmail(
     env,
     row.email,
-    seat ? `Locul tău Founder Orixas: ${row.seat_number}` : "Ești pe lista de așteptare Orixas",
+    "Rezervarea ta Orixas este confirmată",
     emailHtml([
-      seat
-        ? `Locul Founder cu numărul ${row.seat_number} este rezervat pentru firma cu CUI ${row.cui}.`
-        : `Toate cele ${TOTAL_SEATS} de locuri sunt ocupate. Firma cu CUI ${row.cui} este pe lista de așteptare și îți scriem dacă se eliberează un loc.`,
+      `Rezervarea pentru firma cu CUI ${row.cui} este confirmată.`,
       ...(PLANS[row.plan] ? [`Planul ales: ${PLANS[row.plan].name}, ${priceLabel(row.plan)} pe lună. Îl poți schimba până la activare.`] : []),
+      `Ai prima lună gratuită. Primii ${FOUNDER.subscribers} de abonați care plătesc primesc și ${FOUNDER.percent}% reducere permanentă.`,
+      ...(row.wants_test ? ["Ne-ai spus că vrei să testezi pe facturile tale. Îți scriem când putem face primele teste."] : []),
       "Nu ai nimic de plătit acum. Îți scriem înainte de lansare, iar atunci decizi dacă activezi abonamentul.",
       `Te-ai răzgândit? <a href="${site}/anulare#${token}">Anulează rezervarea</a> și îți ștergem datele.`
     ]),
-    row.status + "/" + token.slice(0, 16)
+    "confirmed/" + token.slice(0, 16)
   );
 }
 
@@ -333,7 +332,7 @@ function validate(body) {
   if (body.consentLegal !== true) {
     errors.push({ field: "consentLegal", message: "Bifează acordul ca să poți rezerva." });
   }
-  return { errors, data: { email, role, cui, firmsCount, plan, phone, marketing: body.marketingConsent === true ? 1 : 0 } };
+  return { errors, data: { email, role, cui, firmsCount, plan, phone, wantsTest: body.wantsTest === true ? 1 : 0, marketing: body.marketingConsent === true ? 1 : 0 } };
 }
 
 async function createReservation(env, request) {
@@ -341,7 +340,10 @@ async function createReservation(env, request) {
     return fail("TOO_MANY", "Prea multe încercări. Reia peste 10 minute.", 429);
   }
 
-  const { errors, data } = validate(await readJson(request));
+  const body = await readJson(request);
+  const { errors, data } = validate(body);
+  const ref = await knownCode(env, body.ref);
+  if (text(body.ref) && !ref) errors.push({ field: "ref", message: "Nu găsim codul. Verifică-l sau lasă câmpul gol." });
   if (errors.length) return fail("VALIDATION", "Verifică datele marcate.", 422, errors);
 
   if (!emailConfigured(env)) {
@@ -374,19 +376,19 @@ async function createReservation(env, request) {
     await env.DB.prepare(
       `INSERT INTO reservations
          (id, email, cui, role, firms_count, marketing_consent, token_hash, token_expires_at,
-          last_sent_at, terms_version, created_at, plan, phone)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?9, ?11, ?12)
+          last_sent_at, terms_version, created_at, plan, phone, ref, wants_test)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?9, ?11, ?12, ?13, ?14)
        ON CONFLICT (email) DO UPDATE SET
          cui = excluded.cui, role = excluded.role, firms_count = excluded.firms_count,
          marketing_consent = excluded.marketing_consent, token_hash = excluded.token_hash,
          token_expires_at = excluded.token_expires_at, last_sent_at = excluded.last_sent_at,
          terms_version = excluded.terms_version, created_at = excluded.created_at,
-         plan = excluded.plan, phone = excluded.phone
+         plan = excluded.plan, phone = excluded.phone, ref = excluded.ref, wants_test = excluded.wants_test
        WHERE reservations.status = 'pending'`
     )
       .bind(
         crypto.randomUUID(), data.email, data.cui, data.role, data.firmsCount, data.marketing,
-        hash, hours(TOKEN_HOURS), now, TERMS_VERSION, data.plan, data.phone
+        hash, hours(TOKEN_HOURS), now, TERMS_VERSION, data.plan, data.phone, ref, data.wantsTest
       )
       .run();
     await sendConfirmRequest(env, site, data, token);
@@ -411,44 +413,23 @@ async function findByToken(env, request, table = "reservations") {
   return { token, row };
 }
 
-/** Dă primul loc liber. Întoarce rândul actualizat sau null dacă nu mai sunt locuri. */
-function takeSeat(env, id) {
-  return env.DB.prepare(
-    `UPDATE reservations
-        SET status = 'confirmed', seat_number = ${FREE_SEAT}, confirmed_at = COALESCE(confirmed_at, ?2)
-      WHERE id = ?1 AND seat_number IS NULL AND ${FREE_SEAT} IS NOT NULL
-      RETURNING *`
-  )
-    .bind(id, new Date().toISOString())
-    .first();
-}
-
-const statusBody = async (env, row) => ({
-  ok: true,
-  status: row.status,
-  seatNumber: row.seat_number,
-  cui: row.cui,
-  founder: await founderState(env)
-});
+const statusBody = (row) => ({ ok: true, status: row.status, cui: row.cui, wantsTest: row.wants_test === 1 });
 
 async function confirmReservation(env, request) {
   const { token, row } = await findByToken(env, request);
   if (!row) return fail("INVALID_TOKEN", "Linkul nu mai este valabil. Fă o rezervare nouă.", 404);
-  if (row.status !== "pending") return json(await statusBody(env, row));
+  if (row.status !== "pending") return json(statusBody(row));
   if (row.token_expires_at < new Date().toISOString()) {
     return fail("EXPIRED", "Linkul a expirat. Fă o rezervare nouă.", 410);
   }
 
   let updated;
   try {
-    updated = await takeSeat(env, row.id);
-    if (!updated) {
-      updated = await env.DB.prepare(
-        "UPDATE reservations SET status = 'waitlist', confirmed_at = ?2 WHERE id = ?1 AND status = 'pending' RETURNING *"
-      )
-        .bind(row.id, new Date().toISOString())
-        .first();
-    }
+    updated = await env.DB.prepare(
+      "UPDATE reservations SET status = 'confirmed', confirmed_at = ?2 WHERE id = ?1 AND status = 'pending' RETURNING *"
+    )
+      .bind(row.id, new Date().toISOString())
+      .first();
   } catch (error) {
     if (String(error?.message).includes("reservations.cui")) {
       return fail("CUI_TAKEN", `Firma cu CUI ${row.cui} are deja o rezervare, făcută cu altă adresă de email.`, 409);
@@ -460,21 +441,21 @@ async function confirmReservation(env, request) {
     /* Alt tab a confirmat între timp. */
     const current = await env.DB.prepare("SELECT * FROM reservations WHERE id = ?1").bind(row.id).first();
     if (!current) return fail("INVALID_TOKEN", "Linkul nu mai este valabil. Fă o rezervare nouă.", 404);
-    return json(await statusBody(env, current));
+    return json(statusBody(current));
   }
 
   await count(env, "rezervari");
   await sendStatus(env, siteUrl(env, request), updated, token).catch((error) =>
     console.error("status email failed", String(error?.message || error))
   );
-  return json(await statusBody(env, updated));
+  return json(statusBody(updated));
 }
 
 async function cancelReservation(env, request) {
   const { row } = await findByToken(env, request);
   if (!row) return fail("INVALID_TOKEN", "Rezervarea nu există sau a fost deja anulată.", 404);
   await env.DB.prepare("DELETE FROM reservations WHERE id = ?1").bind(row.id).run();
-  return json({ ok: true, founder: await founderState(env) });
+  return json({ ok: true });
 }
 
 /* -------------------------------------------------------------- launch list */
@@ -483,7 +464,8 @@ async function joinLaunchList(env, request) {
   if (hit("launch:" + ipOf(request)) > MAX_REQUESTS_PER_WINDOW) {
     return fail("TOO_MANY", "Prea multe încercări. Reia peste 10 minute.", 429);
   }
-  const email = text((await readJson(request)).email).toLowerCase();
+  const body = await readJson(request);
+  const email = text(body.email).toLowerCase();
   if (!validEmail(email)) {
     return fail("VALIDATION", "Scrie o adresă de email completă, de exemplu ana@firma.ro.", 422);
   }
@@ -502,14 +484,14 @@ async function joinLaunchList(env, request) {
 
   const { token, hash } = await newToken();
   await env.DB.prepare(
-    `INSERT INTO launch_list (id, email, token_hash, token_expires_at, last_sent_at, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+    `INSERT INTO launch_list (id, email, token_hash, token_expires_at, last_sent_at, created_at, ref)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6)
      ON CONFLICT (email) DO UPDATE SET
        token_hash = excluded.token_hash, token_expires_at = excluded.token_expires_at,
-       last_sent_at = excluded.last_sent_at, created_at = excluded.created_at
+       last_sent_at = excluded.last_sent_at, created_at = excluded.created_at, ref = excluded.ref
      WHERE launch_list.status = 'pending'`
   )
-    .bind(crypto.randomUUID(), email, hash, hours(TOKEN_HOURS), new Date().toISOString())
+    .bind(crypto.randomUUID(), email, hash, hours(TOKEN_HOURS), new Date().toISOString(), await knownCode(env, body.ref))
     .run();
   try {
     await sendLaunchConfirm(env, siteUrl(env, request), email, token);
@@ -562,16 +544,24 @@ async function adminDenied(env, request) {
   return null;
 }
 
-async function adminList(env) {
+async function adminList(env, request) {
   const { results } = await env.DB.prepare(
     `SELECT id, email, cui, role, firms_count AS firmsCount, plan, phone, marketing_consent AS marketing,
-            status, seat_number AS seatNumber, created_at AS createdAt, confirmed_at AS confirmedAt
+            status, ref, wants_test AS wantsTest, created_at AS createdAt, confirmed_at AS confirmedAt
        FROM reservations
-      ORDER BY seat_number IS NULL, seat_number, status DESC, created_at
-      LIMIT 1000`
+      ORDER BY status, created_at DESC
+      LIMIT 5000`
   ).all();
   const launch = await env.DB.prepare(
-    "SELECT id, email, status, created_at AS createdAt, confirmed_at AS confirmedAt FROM launch_list ORDER BY created_at DESC LIMIT 5000"
+    "SELECT id, email, status, ref, created_at AS createdAt, confirmed_at AS confirmedAt FROM launch_list ORDER BY created_at DESC LIMIT 5000"
+  ).all();
+  const ambassadors = await env.DB.prepare(
+    `SELECT code, name,
+            (SELECT COALESCE(SUM(total), 0) FROM daily_counts WHERE event = 'r:' || code) AS opens,
+            (SELECT COUNT(*) FROM reservations WHERE ref = code AND status = 'confirmed') AS reservations,
+            (SELECT COUNT(*) FROM reservations WHERE ref = code AND status = 'confirmed' AND wants_test = 1) AS tests,
+            (SELECT COUNT(*) FROM launch_list WHERE ref = code AND status = 'confirmed') AS launch
+       FROM ambassadors ORDER BY reservations DESC, name`
   ).all();
   const since = hours(-24 * (STATS_DAYS - 1)).slice(0, 10);
   const stats = await env.DB.prepare(
@@ -581,7 +571,8 @@ async function adminList(env) {
     .all();
   return json({
     ok: true,
-    founder: await founderState(env),
+    site: siteUrl(env, request),
+    ambassadors: ambassadors.results || [],
     reservations: results || [],
     launchList: launch.results || [],
     stats: { days: STATS_DAYS, ...Object.fromEntries((stats.results || []).map((r) => [r.event, r.total])) }
@@ -602,22 +593,32 @@ async function adminIndexNow(env, request) {
   return json({ ok: response.ok, status: response.status, sent: urlList.length, answer: (await response.text()).slice(0, 300) });
 }
 
-async function adminSeat(env, request, id) {
-  const row = await env.DB.prepare("SELECT status FROM reservations WHERE id = ?1").bind(id).first();
-  if (!row) return fail("NOT_FOUND", "Rezervarea nu există.", 404);
-  if (row.status !== "waitlist") {
-    return fail("NOT_WAITLISTED", "Doar o rezervare de pe lista de așteptare poate primi un loc.", 409);
+async function adminAddAmbassador(env, request) {
+  const body = await readJson(request);
+  const name = text(body.name);
+  const code = text(body.code).toLowerCase();
+  if (!name || name.length > 80) return fail("VALIDATION", "Scrie numele creatorului, în cel mult 80 de caractere.", 422);
+  if (!new RegExp(`^${CODE_RE}$`).test(code)) {
+    return fail("VALIDATION", "Codul are între 2 și 30 de caractere: litere fără diacritice, cifre și cratime.", 422);
   }
-  const updated = await takeSeat(env, id);
-  if (!updated) return fail("SOLD_OUT", "Nu există niciun loc liber.", 409);
+  const result = await env.DB.prepare("INSERT OR IGNORE INTO ambassadors (code, name, created_at) VALUES (?1, ?2, ?3)")
+    .bind(code, name, new Date().toISOString())
+    .run();
+  return result.meta?.changes ? json({ ok: true, code }) : fail("CODE_TAKEN", `Codul ${code} este deja folosit.`, 409);
+}
 
-  let emailed = false;
-  if (emailConfigured(env)) {
-    const { token, hash } = await newToken();
-    await env.DB.prepare("UPDATE reservations SET token_hash = ?2 WHERE id = ?1").bind(id, hash).run();
-    emailed = await sendStatus(env, siteUrl(env, request), updated, token).then(() => true, () => false);
-  }
-  return json({ ok: true, seatNumber: updated.seat_number, emailed });
+/** Un cod cu înscrieri rămâne: după el se calculează comisionul. */
+async function adminDeleteAmbassador(env, code) {
+  const result = await env.DB.prepare(
+    `DELETE FROM ambassadors WHERE code = ?1
+        AND NOT EXISTS (SELECT 1 FROM reservations WHERE ref = ?1)
+        AND NOT EXISTS (SELECT 1 FROM launch_list WHERE ref = ?1)`
+  )
+    .bind(code)
+    .run();
+  return result.meta?.changes
+    ? json({ ok: true })
+    : fail("HAS_SIGNUPS", "Linkul are deja înscrieri sau nu mai există, deci nu îl ștergem.", 409);
 }
 
 async function adminDelete(env, id, table = "reservations") {
@@ -637,7 +638,6 @@ async function routeApi(env, request, path) {
 
   await ensureSchema(env);
 
-  if (route === "GET /api/founder") return json(await founderState(env));
   if (route === "POST /api/reservations") return createReservation(env, request);
   if (route === "POST /api/reservations/confirm") return confirmReservation(env, request);
   if (route === "POST /api/reservations/cancel") return cancelReservation(env, request);
@@ -645,11 +645,16 @@ async function routeApi(env, request, path) {
   if (route === "POST /api/launch-list/confirm") return confirmLaunchList(env, request);
   if (route === "POST /api/launch-list/remove") return leaveLaunchList(env, request);
   if (route === "POST /api/count") return countPage(env, request);
-  if (route === "GET /api/admin/reservations") return adminList(env);
+  if (route === "GET /api/admin/reservations") return adminList(env, request);
   if (route === "POST /api/admin/indexnow") return adminIndexNow(env, request);
 
-  const action = route.match(new RegExp(`^POST /api/admin/reservations/${ID_RE}/(seat|delete)$`));
-  if (action) return action[2] === "seat" ? adminSeat(env, request, action[1]) : adminDelete(env, action[1]);
+  if (route === "POST /api/admin/ambassadors") return adminAddAmbassador(env, request);
+
+  const reserved = route.match(new RegExp(`^POST /api/admin/reservations/${ID_RE}/delete$`));
+  if (reserved) return adminDelete(env, reserved[1]);
+
+  const ambassador = route.match(new RegExp(`^POST /api/admin/ambassadors/(${CODE_RE})/delete$`));
+  if (ambassador) return adminDeleteAmbassador(env, ambassador[1]);
 
   const listed = route.match(new RegExp(`^POST /api/admin/launch-list/${ID_RE}/delete$`));
   if (listed) return adminDelete(env, listed[1], "launch_list");
@@ -657,11 +662,28 @@ async function routeApi(env, request, path) {
   return fail("NOT_FOUND", "Ruta API nu există.", 404);
 }
 
+/** Linkul unui ambasador. Codul merge mai departe în adresă, fără cookie. Un cod greșit duce tot la /incepe. */
+async function openReferral(env, request, url, value) {
+  let code = "";
+  try {
+    await ensureSchema(env);
+    code = await knownCode(env, value);
+    if (code && request.method === "GET") await count(env, "r:" + code);
+  } catch (error) {
+    console.error("referral failed", String(error?.message || error));
+  }
+  return new Response(null, {
+    status: 302,
+    headers: { location: `${url.origin}/incepe${code ? "?de=" + code : ""}`, "cache-control": "no-store" }
+  });
+}
+
 async function serveSite(env, request, url) {
   const path = url.pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   if (Object.hasOwn(REDIRECTS, path)) {
     return Response.redirect(url.origin + REDIRECTS[path], 301);
   }
+  if (path.startsWith("/r/")) return openReferral(env, request, url, path.slice(3));
   if (!env.ASSETS) return new Response("Not found", { status: 404 });
 
   const response = await env.ASSETS.fetch(request);

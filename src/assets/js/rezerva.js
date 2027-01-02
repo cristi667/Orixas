@@ -1,5 +1,6 @@
 import { parseCui } from "./cui.js";
 import { post } from "./api.js";
+import { referral } from "./site.js";
 import { PLANS, planFor, validCount } from "./pricing.js";
 
 const form = document.getElementById("rezervare");
@@ -17,6 +18,7 @@ function syncRole() {
 const params = new URLSearchParams(location.search);
 const fromUrl = params.get("rol");
 if (Object.hasOwn(PLANS, params.get("plan") ?? "")) form.plan.value = params.get("plan");
+form.ref.value = referral;
 if (fromUrl === "contabil" || fromUrl === "antreprenor") form.role.value = fromUrl;
 form.addEventListener("change", (event) => event.target.name === "role" && syncRole());
 syncRole();
@@ -56,6 +58,8 @@ form.addEventListener("submit", async (event) => {
     role: form.role.value,
     plan: form.plan.value,
     phone: form.phone.value.trim(),
+    ref: form.ref.value.trim(),
+    wantsTest: form.wantsTest.checked,
     email: form.email.value.trim(),
     cui: form.cui.value.trim(),
     firmsCount: Number(form.firmsCount.value),
@@ -76,7 +80,7 @@ form.addEventListener("submit", async (event) => {
     errors.push({ field: "firmsCount", message: "Scrie un număr între 1 și 5000." });
   }
   if (!data.consentLegal) errors.push({ field: "consentLegal", message: "Bifează acordul ca să poți rezerva." });
-  ["role", "plan", "phone", "email", "cui", "firmsCount", "consentLegal"].forEach((f) => setError(f, ""));
+  ["role", "plan", "phone", "email", "cui", "firmsCount", "ref", "consentLegal"].forEach((f) => setError(f, ""));
   if (errors.length) return showErrors(errors);
 
   submit.disabled = true;
